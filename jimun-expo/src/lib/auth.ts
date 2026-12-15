@@ -6,6 +6,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { create } from 'zustand';
 
 import { api, laravelUrl } from '@/lib/api';
+import { selectGoogleAccount } from '@/lib/google-account';
 
 const callbackUrl = 'jimunexpo://auth/callback';
 const refreshKey = 'jimun.refresh-token';
@@ -77,7 +78,46 @@ export async function loadUser(signal?: AbortSignal): Promise<User | null> {
   return retry.data.data;
 }
 
-export async function signIn(): Promise<boolean> {
+export type SignInMethod =
+  | { type: 'browser' }
+  | { type: 'google' }
+  | { type: 'two-factor'; token: string; code: string; recovery: boolean };
+
+export type SignInResult = 'signed-in' | 'cancelled' | { twoFactorToken: string };
+
+export async function signIn(method: SignInMethod): Promise<SignInResult> {
+  if (method.type === 'google') {
+    if (!__DEV__ && !laravelUrl.startsWith('https://')) {
+      throw new Error('Masuk dengan Google memerlukan koneksi HTTPS ke JIMUN.');
+    }
+
+    const { data: challenge } = await api.post<{ client_id: string; nonce: string }>('/auth/mobile/google/challenge');
+    const idToken = await selectGoogleAccount(challenge.client_id, challenge.nonce);
+    if (!idToken) return 'cancelled';
+
+    const { data } = await api.post<Tokens | { two_factor_token: string }>('/auth/mobile/google', {
+      id_token: idToken,
+      nonce: challenge.nonce,
+    });
+
+    if ('two_factor_token' in data) return { twoFactorToken: data.two_factor_token };
+    await saveTokens(data);
+    return 'signed-in';
+  }
+
+  if (method.type === 'two-factor') {
+    const { data } = await api.post<Tokens>('/auth/mobile/google/two-factor', {
+      two_factor_token: method.token,
+      ...(method.recovery ? { recovery_code: method.code } : { code: method.code }),
+    });
+    await saveTokens(data);
+    return 'signed-in';
+  }
+
+  return signInWithBrowser();
+}
+
+async function signInWithBrowser(): Promise<SignInResult> {
   const bytes = await Crypto.getRandomBytesAsync(32);
   const verifier = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
   const digest = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier, {
@@ -90,7 +130,7 @@ export async function signIn(): Promise<boolean> {
     callbackUrl,
   );
 
-  if (result.type !== 'success') return false;
+  if (result.type !== 'success') return 'cancelled';
 
   const { queryParams } = Linking.parse(result.url);
   const code = queryParams?.code;
@@ -100,7 +140,7 @@ export async function signIn(): Promise<boolean> {
 
   const { data } = await api.post<Tokens>('/auth/mobile/exchange', { code, code_verifier: verifier });
   await saveTokens(data);
-  return true;
+  return 'signed-in';
 }
 
 export async function signOut() {

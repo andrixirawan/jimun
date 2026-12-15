@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\MobileGoogleController;
 use App\Http\Controllers\Auth\MobileTokenController;
 use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
@@ -13,6 +14,9 @@ Route::prefix('v1')->group(function () {
         ->name('api.v1.user');
 
     Route::prefix('auth/mobile')->middleware('throttle:30,1')->group(function () {
+        Route::post('google/challenge', [MobileGoogleController::class, 'challenge'])->name('api.v1.mobile.google.challenge');
+        Route::post('google', [MobileGoogleController::class, 'login'])->name('api.v1.mobile.google.login');
+        Route::post('google/two-factor', [MobileGoogleController::class, 'twoFactor'])->name('api.v1.mobile.google.two-factor');
         Route::post('exchange', [MobileTokenController::class, 'exchange'])->name('api.v1.mobile.exchange');
         Route::post('refresh', [MobileTokenController::class, 'refresh'])->name('api.v1.mobile.refresh');
         Route::post('logout', [MobileTokenController::class, 'destroy'])->name('api.v1.mobile.logout');

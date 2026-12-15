@@ -47,8 +47,14 @@ class MobileTokens
             $user = User::query()->whereKey($grant->user_id)->firstOrFail();
             DB::table('mobile_login_codes')->where('id', $grant->id)->delete();
 
-            return $this->rotate($user, null, null, now()->addDays(config('clients.mobile_session_days')));
+            return $this->issue($user);
         }, 3);
+    }
+
+    /** @return Tokens */
+    public function issue(User $user): array
+    {
+        return DB::transaction(fn (): array => $this->rotate($user, null, null, now()->addDays(config('clients.mobile_session_days'))), 3);
     }
 
     /** @return Tokens|null */

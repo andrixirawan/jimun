@@ -23,8 +23,9 @@ export function useSignIn() {
 
   return useMutation({
     mutationFn: signIn,
-    onSuccess: async (signedIn) => {
-      if (signedIn) {
+    gcTime: 0,
+    onSuccess: async (result) => {
+      if (result === 'signed-in') {
         await queryClient.cancelQueries({ queryKey: userKey });
         await queryClient.invalidateQueries({ queryKey: userKey });
       }

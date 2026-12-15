@@ -31,11 +31,15 @@ Production builds use `https://jimun.shendro.cloud` for the Laravel API and `htt
 
 ## Autentikasi
 
-Pilih **Masuk atau daftar** untuk membuka Laravel di browser sistem. Setelah masuk, pilih **Continue** dan **Open JIMUN Expo** untuk kembali ke aplikasi. **Lupa kata sandi** membuka halaman pemulihan Laravel. Tautan di email membuka formulir reset di browser. Jika browser masih memakai akun lain, mulai dari **Masuk atau daftar** lalu pilih **Use a different account** untuk kembali ke halaman login dan pemulihan.
+Di Android, **Masuk dengan Google** menampilkan pemilih akun dari Google Play Services. Laravel memverifikasi akun Google, menerapkan aturan penautan akun, dan meminta kode autentikator atau kode pemulihan di aplikasi apabila akun memakai 2FA.
 
-Laravel mengirim tautan reset dan verifikasi melalui konfigurasi mail server. Untuk production, isi SMTP di cPanel. Login email dan kata sandi langsung tersedia. Tombol Google muncul setelah kredensial Google diisi di Laravel.
+1. Deploy perubahan Laravel dan isi `GOOGLE_CLIENT_ID` dengan OAuth client bertipe **Web application**. Laravel memberikan ID publik itu ke Expo saat login. Pengaturan `GOOGLE_CLIENT_SECRET` dan redirect tetap dipakai untuk login Google melalui browser.
+2. Di proyek Google Cloud yang sama, daftarkan OAuth client bertipe **Android** untuk package `cloud.shendro.jimun` dengan SHA-1 dari sertifikat yang menandatangani build. Daftarkan sidik jari debug dan sidik jari Play App Signing sesuai distribusi.
+3. Buat ulang build Android menggunakan `pnpm android` untuk pengujian lokal atau gunakan APK di bawah. Uji dengan akun Google pada perangkat atau emulator yang memiliki Google Play Services. Expo Go tidak memuat modul native untuk pemilih akun.
 
-Untuk development Android, `pnpm android` menjalankan build native yang mendaftarkan skema `jimunexpo://`. Gunakan `EXPO_PUBLIC_LARAVEL_URL` di `.env.local` jika backend berada di lokasi lain. Emulator Android memakai `http://10.0.2.2:8000` secara default dan perangkat fisik bisa memakai URL HTTPS yang dapat dijangkau.
+**Masuk atau daftar di browser** membuka Laravel untuk masuk dengan email, kata sandi, atau passkey dan untuk mendaftar. Pilih **Continue** dan **Open JIMUN Expo** untuk kembali ke aplikasi. Tombol **Lupa kata sandi** membuka halaman pemulihan Laravel. Di iOS, masuk memakai pilihan browser.
+
+Laravel mengirim tautan reset dan verifikasi melalui mail server. Untuk production, isi SMTP di cPanel. Setel `EXPO_PUBLIC_LARAVEL_URL` di `.env.local` untuk memakai backend lain. Emulator Android memakai `http://10.0.2.2:8000` secara default. Untuk perangkat fisik, gunakan URL HTTPS yang dapat dijangkau.
 
 ## APK Android ARM64
 

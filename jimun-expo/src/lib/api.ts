@@ -22,3 +22,18 @@ export function authError(error: unknown, fallback: string): string {
 
   return error instanceof Error ? error.message : fallback;
 }
+
+export function googleSignInError(error: unknown): string {
+  const fallback = 'Gagal masuk dengan Google. Coba lagi.';
+  if (!isAxiosError<{ message?: string; errors?: { google?: string[] } }>(error)) {
+    return authError(error, fallback);
+  }
+
+  const response = error.response;
+  const path = error.config?.url;
+  if (response && path?.startsWith('/auth/mobile/google') && [401, 422, 503].includes(response.status)) {
+    return response.data?.errors?.google?.[0] ?? response.data?.message ?? fallback;
+  }
+
+  return authError(error, fallback);
+}
