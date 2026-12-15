@@ -33,16 +33,18 @@ test('registration screen includes team invitation context', function () {
     );
 });
 
-test('new users can register', function () {
+test('new users register with the subscriber role', function () {
     $response = $this->post(route('register.store'), [
         'name' => 'Test User',
         'email' => 'test@example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
+        'role' => 'Administrator',
     ]);
 
     $this->assertAuthenticated();
 
-    $user = User::where('email', 'test@example.com')->first();
+    $user = User::where('email', 'test@example.com')->firstOrFail();
+    expect($user->getRoleNames()->all())->toBe(['Subscriber']);
     $response->assertRedirect(route('dashboard'));
 });

@@ -37,7 +37,7 @@ test('login screen includes team invitation context', function () {
     );
 });
 
-test('users can authenticate using the login screen', function () {
+test('users without a role receive the subscriber role when they log in', function () {
     $user = User::factory()->create();
 
     $response = $this->post(route('login.store'), [
@@ -47,6 +47,7 @@ test('users can authenticate using the login screen', function () {
 
     $this->assertAuthenticated();
     $response->assertRedirect(route('dashboard'));
+    expect($user->fresh()->getRoleNames()->all())->toBe(['Subscriber']);
 });
 
 test('passkey login response redirects to the current team dashboard', function () {
@@ -83,6 +84,7 @@ test('users with two factor enabled are redirected to two factor challenge', fun
     $response->assertRedirect(route('two-factor.login'));
     $response->assertSessionHas('login.id', $user->id);
     $this->assertGuest();
+    expect($user->getRoleNames()->all())->toBe([]);
 });
 
 test('users can not authenticate with invalid password', function () {
@@ -94,6 +96,7 @@ test('users can not authenticate with invalid password', function () {
     ]);
 
     $this->assertGuest();
+    expect($user->getRoleNames()->all())->toBe([]);
 });
 
 test('users can logout', function () {
