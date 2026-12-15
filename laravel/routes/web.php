@@ -1,11 +1,29 @@
 <?php
 
+use App\Http\Controllers\Auth\ClientLoginController;
+use App\Http\Controllers\Auth\GoogleLoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Middleware\EnsureTeamMembership;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
+
+Route::prefix('auth')->middleware('throttle:30,1')->group(function () {
+    Route::get('web/login', [ClientLoginController::class, 'web'])->middleware('auth')->name('auth.web.login');
+    Route::get('mobile/login', [ClientLoginController::class, 'startMobile'])->block(10, 5)->name('auth.mobile.login');
+
+    Route::middleware('auth')->group(function () {
+        Route::get('mobile/authorize', [ClientLoginController::class, 'authorizeMobile'])->name('auth.mobile.authorize');
+        Route::post('mobile/authorize', [ClientLoginController::class, 'approveMobile'])->block(10, 5)->name('auth.mobile.approve');
+        Route::post('mobile/switch-account', [ClientLoginController::class, 'switchAccount'])->block(10, 5)->name('auth.mobile.switch');
+    });
+
+    Route::get('google/redirect', [GoogleLoginController::class, 'redirect'])->middleware('guest')->block(30, 10)->name('auth.google.redirect');
+    Route::get('google/callback', [GoogleLoginController::class, 'callback'])->block(30, 10)->name('auth.google.callback');
+    Route::post('google/link', [GoogleLoginController::class, 'link'])
+        ->middleware(['auth', 'verified', 'password.confirm'])->block(30, 10)->name('auth.google.link');
+});
 
 Route::prefix('{current_team}')
     ->middleware(['auth', 'verified', EnsureTeamMembership::class])

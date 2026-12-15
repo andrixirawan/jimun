@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import GoogleLoginLink from '@/components/google-login-link';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TeamInvitationAlert from '@/components/team-invitation-alert';
@@ -16,12 +17,14 @@ import type { TeamInvitationContext } from '@/types';
 
 type Props = {
     status?: string;
+    canLoginWithGoogle: boolean;
     canResetPassword: boolean;
     teamInvitation?: TeamInvitationContext | null;
 };
 
 export default function Login({
     status,
+    canLoginWithGoogle,
     canResetPassword,
     teamInvitation,
 }: Props) {
@@ -36,6 +39,7 @@ export default function Login({
                 />
             )}
 
+            <GoogleLoginLink enabled={canLoginWithGoogle} />
             <PasskeyVerify />
 
             <Form

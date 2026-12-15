@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { link } from '@/routes/auth/google';
 import { edit } from '@/routes/security';
 import type { Props as ManagePasskeysProps } from '@/components/manage-passkeys';
 import ManagePasskeys from '@/components/manage-passkeys';
@@ -14,6 +15,8 @@ import ManageTwoFactor from '@/components/manage-two-factor';
 
 // oxfmt-ignore
 type Props = {
+    canLoginWithGoogle: boolean;
+    googleLinked: boolean;
     passwordRules: string;
 } & ManagePasskeysProps &
     ManageTwoFactorProps;
@@ -123,6 +126,32 @@ export default function Security(props: Props) {
                     )}
                 </Form>
             </div>
+
+            {props.canLoginWithGoogle && (
+                <div className="space-y-3">
+                    <Heading variant="small" title="Google sign-in" />
+                    {props.googleLinked ? (
+                        <p className="text-sm text-muted-foreground">
+                            Google is connected.
+                        </p>
+                    ) : (
+                        <Form {...link.form()}>
+                            {({ processing, errors }) => (
+                                <>
+                                    <Button
+                                        type="submit"
+                                        variant="outline"
+                                        disabled={processing}
+                                    >
+                                        Connect Google
+                                    </Button>
+                                    <InputError message={errors.google} />
+                                </>
+                            )}
+                        </Form>
+                    )}
+                </div>
+            )}
 
             <ManageTwoFactor
                 canManageTwoFactor={props.canManageTwoFactor}

@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import GoogleLoginLink from '@/components/google-login-link';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TeamInvitationAlert from '@/components/team-invitation-alert';
@@ -12,14 +13,20 @@ import { store } from '@/routes/register';
 import type { TeamInvitationContext } from '@/types';
 
 type Props = {
+    canLoginWithGoogle: boolean;
     passwordRules: string;
     teamInvitation?: TeamInvitationContext | null;
 };
 
-export default function Register({ passwordRules, teamInvitation }: Props) {
+export default function Register({
+    canLoginWithGoogle,
+    passwordRules,
+    teamInvitation,
+}: Props) {
     return (
         <>
             <Head title="Register" />
+            <GoogleLoginLink enabled={canLoginWithGoogle} />
             <Form
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}

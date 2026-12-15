@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\TeamInvitation;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::call(function () {
@@ -9,3 +10,10 @@ Schedule::call(function () {
         ->where('expires_at', '<', now())
         ->delete();
 })->daily()->description('Delete expired team invitations');
+
+Schedule::command('sanctum:prune-expired --hours=24')->daily();
+
+Schedule::call(function () {
+    DB::table('mobile_login_codes')->where('expires_at', '<=', now())->delete();
+    DB::table('mobile_auth_sessions')->where('expires_at', '<=', now())->delete();
+})->hourly()->description('Delete expired mobile login codes and sessions');
