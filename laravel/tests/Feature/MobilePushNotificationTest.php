@@ -51,6 +51,11 @@ test('a regular Sanctum token cannot register a push token or queue a profile pu
     Queue::assertNotPushed(SendMobilePushNotification::class);
 });
 
+test('a browser session cannot register a device token', function () {
+    $this->actingAs(User::factory()->create(), 'web')
+        ->putJson('/api/v1/mobile/push-token', ['token' => 'android-device'])->assertForbidden();
+});
+
 test('registration moves an Android token between sessions and accepts explicit removal', function () {
     $first = User::factory()->create();
     $second = User::factory()->create();

@@ -12,7 +12,8 @@ class MobilePushTokenController extends Controller
 {
     public function update(Request $request, MobileTokens $mobileTokens): Response
     {
-        $activeSession = $mobileTokens->activeSession($request->user());
+        $user = $request->user();
+        $activeSession = $mobileTokens->activeSession($user->id, $user->currentAccessToken());
         abort_if($activeSession === null, 403);
 
         $token = $request->validate([
