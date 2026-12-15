@@ -1,44 +1,32 @@
+import { CanceledError, isAxiosError } from 'axios';
 import * as Crypto from 'expo-crypto';
-import { fetch } from 'expo/fetch';
 import * as Linking from 'expo-linking';
 import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
-import { Platform } from 'react-native';
+import { create } from 'zustand';
 
-export const laravelUrl = (
-  process.env.EXPO_PUBLIC_LARAVEL_URL ||
-  (Platform.OS === 'android' ? 'http://10.0.2.2:8000' : 'http://localhost:8000')
-).replace(/\/$/, '');
+import { api, laravelUrl } from '@/lib/api';
+
 const callbackUrl = 'jimunexpo://auth/callback';
 const refreshKey = 'jimun.refresh-token';
 
 type Tokens = { access_token: string; refresh_token: string };
 export type User = { id: number; name: string; email: string; email_verified_at: string | null };
 
-let accessToken: string | null = null;
+export const useSessionStore = create<{ accessToken: string | null }>(() => ({
+  accessToken: null,
+}));
 let refreshing: Promise<string | null> | null = null;
 
-function api(path: string, options: RequestInit = {}) {
-  return fetch(`${laravelUrl}/api/v1${path}`, {
-    ...options,
-    credentials: 'omit',
-    headers: { Accept: 'application/json', ...options.headers },
-  });
+async function clearSession() {
+  await SecureStore.deleteItemAsync(refreshKey);
+  useSessionStore.setState({ accessToken: null });
 }
 
-function post(path: string, data: Record<string, string>) {
-  return api(`/auth/mobile/${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
-}
-
-async function saveTokens(response: Response) {
-  const tokens: Tokens = await response.json();
+async function saveTokens(tokens: Tokens) {
   await SecureStore.setItemAsync(refreshKey, tokens.refresh_token);
-  accessToken = tokens.access_token;
-  return accessToken;
+  useSessionStore.setState({ accessToken: tokens.access_token });
+  return tokens.access_token;
 }
 
 function refreshAccessToken() {
@@ -46,14 +34,14 @@ function refreshAccessToken() {
     const refreshToken = await SecureStore.getItemAsync(refreshKey);
     if (!refreshToken) return null;
 
-    const response = await post('refresh', { refresh_token: refreshToken });
-    if (response.status === 401) {
-      accessToken = null;
-      await SecureStore.deleteItemAsync(refreshKey);
+    try {
+      const { data } = await api.post<Tokens>('/auth/mobile/refresh', { refresh_token: refreshToken });
+      return await saveTokens(data);
+    } catch (error) {
+      if (!isAxiosError(error) || error.response?.status !== 401) throw error;
+      await clearSession();
       return null;
     }
-    if (!response.ok) throw new Error('Could not renew your session.');
-    return saveTokens(response);
   })().finally(() => {
     refreshing = null;
   });
@@ -61,25 +49,35 @@ function refreshAccessToken() {
   return refreshing;
 }
 
-export async function loadUser(): Promise<User | null> {
-  const token = accessToken ?? (await refreshAccessToken());
+export async function loadUser(signal?: AbortSignal): Promise<User | null> {
+  const token = useSessionStore.getState().accessToken ?? (await refreshAccessToken());
   if (!token) return null;
 
   const load = (bearer: string) =>
-    api('/user', { headers: { Authorization: `Bearer ${bearer}` } });
+    api.get<{ data: User }>('/user', {
+      headers: { Authorization: `Bearer ${bearer}` },
+      signal,
+      validateStatus: (status) => status === 200 || status === 401,
+    });
 
-  let response = await load(token);
-  if (response.status === 401) {
-    const renewed = accessToken !== token && accessToken ? accessToken : await refreshAccessToken();
-    if (!renewed) return null;
-    response = await load(renewed);
+  const response = await load(token);
+  if (response.status === 200) return response.data.data;
+
+  if (signal?.aborted) throw new CanceledError();
+  const current = useSessionStore.getState().accessToken;
+  const renewed = current === token ? await refreshAccessToken() : current;
+  if (!renewed) return null;
+
+  const retry = await load(renewed);
+  if (retry.status === 401) {
+    await clearSession();
+    return null;
   }
 
-  if (!response.ok) throw new Error('Could not load your account.');
-  return (await response.json()).data;
+  return retry.data.data;
 }
 
-export async function signIn(): Promise<User | null> {
+export async function signIn(): Promise<boolean> {
   const bytes = await Crypto.getRandomBytesAsync(32);
   const verifier = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
   const digest = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier, {
@@ -92,19 +90,17 @@ export async function signIn(): Promise<User | null> {
     callbackUrl,
   );
 
-  if (result.type !== 'success') return null;
+  if (result.type !== 'success') return false;
 
   const { queryParams } = Linking.parse(result.url);
   const code = queryParams?.code;
-  if (!result.url.startsWith(`${callbackUrl}?`) || typeof code !== 'string') {
-    throw new Error('The sign-in link is invalid.');
+  if (!result.url.startsWith(`${callbackUrl}?`) || typeof code !== 'string' || !/^[a-zA-Z0-9]{64}$/.test(code)) {
+    throw new Error('Tautan masuk tidak valid. Mulai lagi dari aplikasi JIMUN.');
   }
 
-  const response = await post('exchange', { code, code_verifier: verifier });
-  if (!response.ok) throw new Error('Sign-in could not be completed. Please start again.');
-
-  await saveTokens(response);
-  return loadUser();
+  const { data } = await api.post<Tokens>('/auth/mobile/exchange', { code, code_verifier: verifier });
+  await saveTokens(data);
+  return true;
 }
 
 export async function signOut() {
@@ -112,10 +108,8 @@ export async function signOut() {
   const refreshToken = await SecureStore.getItemAsync(refreshKey);
 
   if (refreshToken) {
-    const response = await post('logout', { refresh_token: refreshToken });
-    if (!response.ok) throw new Error('Could not sign out. Please try again.');
+    await api.post('/auth/mobile/logout', { refresh_token: refreshToken });
   }
 
-  await SecureStore.deleteItemAsync(refreshKey);
-  accessToken = null;
+  await clearSession();
 }

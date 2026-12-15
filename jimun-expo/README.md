@@ -29,6 +29,24 @@ You can start developing by editing the files inside the **src/app** directory. 
 
 Production builds use `https://jimun.shendro.cloud` for the Laravel API and `https://app.shendro.cloud` for the web link. See the production variables in [AGENTS.md](../AGENTS.md).
 
+## Autentikasi
+
+Pilih **Masuk atau daftar** untuk membuka Laravel di browser sistem. Setelah masuk, pilih **Continue** dan **Open JIMUN Expo** untuk kembali ke aplikasi. **Lupa kata sandi** membuka halaman pemulihan Laravel. Tautan di email membuka formulir reset di browser. Jika browser masih memakai akun lain, mulai dari **Masuk atau daftar** lalu pilih **Use a different account** untuk kembali ke halaman login dan pemulihan.
+
+Laravel mengirim tautan reset dan verifikasi melalui konfigurasi mail server. Untuk production, isi SMTP di cPanel. Login email dan kata sandi langsung tersedia. Tombol Google muncul setelah kredensial Google diisi di Laravel.
+
+Untuk development Android, `pnpm android` menjalankan build native yang mendaftarkan skema `jimunexpo://`. Gunakan `EXPO_PUBLIC_LARAVEL_URL` di `.env.local` jika backend berada di lokasi lain. Emulator Android memakai `http://10.0.2.2:8000` secara default dan perangkat fisik bisa memakai URL HTTPS yang dapat dijangkau.
+
+## APK Android ARM64
+
+Pastikan `JAVA_HOME` dan `ANDROID_HOME` menunjuk ke JDK dan Android SDK, lalu jalankan dari `jimun-expo/`.
+
+```bash
+pnpm android:apk
+```
+
+Hasilnya ada di `android/app/build/outputs/apk/release/app-release.apk`. APK memakai `arm64-v8a`, memuat bundle JavaScript, dan memakai debug key bawaan Gradle untuk pengujian lokal.
+
 ## GitHub Actions checks
 
 ```bash

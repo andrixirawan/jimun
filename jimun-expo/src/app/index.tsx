@@ -1,106 +1,65 @@
+import { useMutation } from '@tanstack/react-query';
 import * as Linking from 'expo-linking';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Button, Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Button, Platform } from 'react-native';
 
+import { AccountPage } from '@/components/account-page';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, Spacing } from '@/constants/theme';
-import { laravelUrl, loadUser, signIn, signOut, type User } from '@/lib/auth';
+import { useCurrentUser, useSignIn } from '@/hooks/use-session';
+import { authError, laravelUrl } from '@/lib/api';
 
-export default function HomeScreen() {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(Platform.OS !== 'web');
-  const [error, setError] = useState('');
-  const busy = useRef(false);
+export default function SignInScreen() {
+  const session = useCurrentUser();
+  const signIn = useSignIn();
+  const openPage = useMutation({ mutationFn: Linking.openURL });
+  const webUrl = process.env.EXPO_PUBLIC_WEB_URL || 'http://localhost:5174';
 
-  const run = useCallback(async (action: () => Promise<User | null>) => {
-    if (busy.current) return;
-    busy.current = true;
-    setLoading(true);
-    setError('');
-    try {
-      setUser(await action());
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Could not connect to JIMUN.');
-    } finally {
-      busy.current = false;
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (Platform.OS === 'web') return;
-    busy.current = true;
-    void loadUser()
-      .then(setUser)
-      .catch(() => setError('Could not check your session. Please try again.'))
-      .finally(() => {
-        busy.current = false;
-        setLoading(false);
-      });
-
-    const listener = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void run(loadUser);
-    });
-
-    return () => listener.remove();
-  }, [run]);
-
-  function openAccountPage(path: string) {
-    void Linking.openURL(`${laravelUrl}${path}`).catch(() => {
-      setError('Could not open your account settings.');
-    });
+  if (Platform.OS === 'web') {
+    return (
+      <AccountPage title="JIMUN">
+        <Button title="Buka JIMUN Web" onPress={() => openPage.mutate(webUrl)} />
+        {openPage.isError && <ThemedText accessibilityRole="alert">Gagal membuka JIMUN Web.</ThemedText>}
+      </AccountPage>
+    );
   }
 
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.content}>
-        <ThemedText type="title">JIMUN</ThemedText>
-        {loading && <ActivityIndicator accessibilityLabel="Checking your session" />}
-        {error ? <ThemedText accessibilityRole="alert">{error}</ThemedText> : null}
-        {Platform.OS === 'web' ? (
+    <AccountPage title="JIMUN">
+      {session.fetchStatus === 'paused' ? (
+        <>
+          <ThemedText accessibilityRole="alert">Sambungkan internet untuk memeriksa sesi.</ThemedText>
+          <Button title="Coba lagi" onPress={() => void session.refetch()} />
+        </>
+      ) : session.isPending ? (
+        <ActivityIndicator accessibilityLabel="Memeriksa sesi" />
+      ) : session.isError ? (
+        <>
+          <ThemedText accessibilityRole="alert">
+            {authError(session.error, 'Sesi belum dapat diperiksa. Coba lagi.')}
+          </ThemedText>
+          <Button title="Coba lagi" disabled={session.isFetching} onPress={() => void session.refetch()} />
+        </>
+      ) : (
+        <>
           <Button
-            title="Open JIMUN web"
-            onPress={() => void Linking.openURL(process.env.EXPO_PUBLIC_WEB_URL || 'http://localhost:5174')}
+            title={signIn.isPending ? 'Menunggu proses masuk…' : 'Masuk atau daftar'}
+            disabled={signIn.isPending}
+            onPress={() => signIn.mutate()}
           />
-        ) : user ? (
-          <>
-            <ThemedText type="smallBold">{user.name}</ThemedText>
-            <ThemedText type="small">{user.email}</ThemedText>
-            {!user.email_verified_at && (
-              <Button title="Verify email" onPress={() => openAccountPage('/email/verify')} />
-            )}
-            <Button title="Manage account" disabled={loading} onPress={() => openAccountPage('/settings/profile')} />
-            <Button
-              title="Sign out"
-              disabled={loading}
-              onPress={() => void run(async () => {
-                await signOut();
-                return null;
-              })}
-            />
-          </>
-        ) : (
-          <>
-            <Button title="Sign in" disabled={loading} onPress={() => void run(signIn)} />
-            {error ? <Button title="Retry session" onPress={() => void run(loadUser)} /> : null}
-          </>
-        )}
-      </SafeAreaView>
-    </ThemedView>
+          <Button
+            title="Lupa kata sandi"
+            disabled={signIn.isPending || openPage.isPending}
+            onPress={() => openPage.mutate(`${laravelUrl}/forgot-password`)}
+          />
+          {signIn.isError && (
+            <ThemedText accessibilityRole="alert">
+              {authError(signIn.error, 'Gagal masuk. Mulai lagi dari aplikasi JIMUN.')}
+            </ThemedText>
+          )}
+          {openPage.isError && (
+            <ThemedText accessibilityRole="alert">Gagal membuka halaman pemulihan kata sandi.</ThemedText>
+          )}
+        </>
+      )}
+    </AccountPage>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  content: {
-    gap: Spacing.three,
-    alignItems: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingBottom: BottomTabInset + Spacing.three,
-  },
-});
