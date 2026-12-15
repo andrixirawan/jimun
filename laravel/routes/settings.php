@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\PasswordSetupController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Teams\TeamController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\Teams\TeamMemberController;
 use App\Http\Middleware\EnsureTeamMembership;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
+use Laravel\Fortify\Features;
 
 Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', '/settings/profile');
@@ -20,12 +22,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::get('settings/security', [SecurityController::class, 'edit'])
-        ->middleware(RequirePassword::class)
         ->name('security.edit');
+
+    Route::get('settings/security/confirm', [SecurityController::class, 'confirm'])
+        ->middleware(RequirePassword::using(null, (int) config('auth.password_timeout')))
+        ->name('security.confirm');
 
     Route::put('settings/password', [SecurityController::class, 'update'])
         ->middleware('throttle:6,1')
         ->name('user-password.update');
+
+    if (Features::enabled(Features::resetPasswords())) {
+        Route::post('settings/password/setup', [PasswordSetupController::class, 'store'])
+            ->middleware('throttle:6,1')->name('security.password-setup.store');
+        Route::get('settings/password/setup/{token}', [PasswordSetupController::class, 'edit'])
+            ->middleware('throttle:6,1')->block(10, 5)->name('security.password-setup.edit');
+        Route::put('settings/password/setup', [PasswordSetupController::class, 'update'])
+            ->middleware('throttle:6,1')->block(10, 5)->name('security.password-setup.update');
+    }
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
 

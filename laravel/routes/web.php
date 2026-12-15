@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\GoogleLoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Middleware\EnsureTeamMembership;
+use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
@@ -22,7 +23,8 @@ Route::prefix('auth')->middleware('throttle:30,1')->group(function () {
     Route::get('google/redirect', [GoogleLoginController::class, 'redirect'])->middleware('guest')->block(30, 10)->name('auth.google.redirect');
     Route::get('google/callback', [GoogleLoginController::class, 'callback'])->block(30, 10)->name('auth.google.callback');
     Route::post('google/link', [GoogleLoginController::class, 'link'])
-        ->middleware(['auth', 'verified', 'password.confirm'])->block(30, 10)->name('auth.google.link');
+        ->middleware(['auth', 'verified', RequirePassword::using(null, (int) config('auth.password_timeout'))])
+        ->block(30, 10)->name('auth.google.link');
 });
 
 Route::prefix('{current_team}')

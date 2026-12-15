@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,12 +20,21 @@ class SecurityController extends Controller
      */
     public function edit(TwoFactorAuthenticationRequest $request): Response
     {
+        $passwordConfirmed = Date::now()->unix() - $request->session()->get('auth.password_confirmed_at', 0)
+            <= (int) config('auth.password_timeout');
+        $canSetPassword = Features::enabled(Features::resetPasswords());
+
         $props = [
             'canLoginWithGoogle' => GoogleLoginController::configured(),
             'googleLinked' => $request->user()->google_id !== null,
+            'passwordConfirmed' => $passwordConfirmed,
+            'canSetPassword' => $canSetPassword,
+            'settingPassword' => $canSetPassword && $request->boolean('set_password')
+                && $request->session()->get('password_setup.user_id') === $request->user()->id
+                && is_string($request->session()->get('password_setup.token')),
             'canManageTwoFactor' => Features::canManageTwoFactorAuthentication(),
             'canManagePasskeys' => Features::canManagePasskeys(),
-            'passkeys' => Features::canManagePasskeys()
+            'passkeys' => $passwordConfirmed && Features::canManagePasskeys()
                 ? $request->user()
                     ->passkeys()
                     ->select(['id', 'name', 'credential', 'created_at', 'last_used_at'])
@@ -43,7 +53,7 @@ class SecurityController extends Controller
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ];
 
-        if (Features::canManageTwoFactorAuthentication()) {
+        if ($passwordConfirmed && Features::canManageTwoFactorAuthentication()) {
             $request->ensureStateIsValid();
 
             $props['twoFactorEnabled'] = $request->user()->hasEnabledTwoFactorAuthentication();
@@ -51,6 +61,11 @@ class SecurityController extends Controller
         }
 
         return Inertia::render('settings/security', $props);
+    }
+
+    public function confirm(): RedirectResponse
+    {
+        return to_route('security.edit');
     }
 
     /**
