@@ -45,11 +45,15 @@ Laravel mengirim tautan reset dan verifikasi melalui mail server. Untuk producti
 
 Pastikan `JAVA_HOME` dan `ANDROID_HOME` menunjuk ke JDK dan Android SDK, lalu jalankan dari `jimun-expo/`.
 
+Untuk push Android, letakkan `google-services.json` untuk package `cloud.shendro.jimun` di direktori ini. Laravel cPanel memakai `QUEUE_CONNECTION=sync` dan `FCM_CREDENTIALS` berisi path absolut ke JSON service account dari proyek Firebase yang sama. Push perubahan nama berjalan setelah respons Laravel tanpa cron atau queue worker.
+
 ```bash
 pnpm android:apk
 ```
 
 Hasilnya ada di `android/app/build/outputs/apk/release/app-release.apk`. APK memakai `arm64-v8a`, memuat bundle JavaScript, dan memakai debug key bawaan Gradle untuk pengujian lokal.
+
+Setelah memasang APK, masuk dan buka **Akun → Notifikasi push → Kirim tes notifikasi**. Layar menampilkan hasil registrasi token dan apakah tes diterima perangkat.
 
 ## GitHub Actions checks
 

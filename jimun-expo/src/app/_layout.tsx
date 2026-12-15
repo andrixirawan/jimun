@@ -11,6 +11,7 @@ import { usePushNotifications } from '@/hooks/use-push-notifications';
 import { useCurrentUser, useSessionOperation } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { useSessionStore } from '@/lib/auth';
+import { PushNotificationsContext } from '@/lib/push-notifications';
 
 const queryClient = new QueryClient();
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -21,7 +22,7 @@ function AuthStack() {
   const theme = useTheme();
   const accessToken = useSessionStore((state) => state.accessToken);
   const signedIn = Boolean(session.data && accessToken);
-  usePushNotifications(signedIn ? accessToken : null);
+  const pushNotifications = usePushNotifications(signedIn ? accessToken : null);
   const starting = !operation && session.isPending && session.isFetching && Platform.OS !== 'web';
   const busyLabel = starting ? 'Memeriksa sesi…' : operation;
 
@@ -33,21 +34,23 @@ function AuthStack() {
         importantForAccessibility={busyLabel ? 'no-hide-descendants' : 'auto'}
         accessibilityElementsHidden={Boolean(busyLabel)}
       >
-        <Stack screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: theme.background },
-          headerStyle: { backgroundColor: theme.background },
-          headerTintColor: theme.text,
-          headerShadowVisible: false,
-        }}>
-          <Stack.Protected guard={!signedIn}>
-            <Stack.Screen name="index" />
-          </Stack.Protected>
-          <Stack.Protected guard={signedIn}>
-            <Stack.Screen name="(app)" />
-            <Stack.Screen name="edit-name" options={{ title: 'Edit nama', headerShown: true }} />
-          </Stack.Protected>
-        </Stack>
+        <PushNotificationsContext.Provider value={pushNotifications}>
+          <Stack screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: theme.background },
+            headerStyle: { backgroundColor: theme.background },
+            headerTintColor: theme.text,
+            headerShadowVisible: false,
+          }}>
+            <Stack.Protected guard={!signedIn}>
+              <Stack.Screen name="index" />
+            </Stack.Protected>
+            <Stack.Protected guard={signedIn}>
+              <Stack.Screen name="(app)" />
+              <Stack.Screen name="edit-name" options={{ title: 'Edit nama', headerShown: true }} />
+            </Stack.Protected>
+          </Stack>
+        </PushNotificationsContext.Provider>
       </View>
       {busyLabel && <LoadingOverlay label={busyLabel} startup={starting} />}
     </View>

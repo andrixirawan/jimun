@@ -1,7 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { useContext } from 'react';
+import { Linking as SystemLinking, StyleSheet, Text, View } from 'react-native';
 
 import { AccountButton, AccountError } from '@/components/account-page';
 import { ScreenContent } from '@/components/screen-content';
@@ -11,12 +12,15 @@ import { Brand } from '@/constants/theme';
 import { useCurrentUser, useSignOut } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { authError, laravelUrl } from '@/lib/api';
+import { PushNotificationsContext } from '@/lib/push-notifications';
 
 export default function AccountScreen() {
   const theme = useTheme();
   const session = useCurrentUser();
   const signOut = useSignOut();
   const openPage = useMutation({ mutationFn: Linking.openURL });
+  const openNotificationSettings = useMutation({ mutationFn: SystemLinking.openSettings });
+  const push = useContext(PushNotificationsContext);
   const user = session.data;
   if (!user) return null;
 
@@ -35,6 +39,32 @@ export default function AccountScreen() {
           {user.email_verified_at ? 'Email terverifikasi' : 'Email belum terverifikasi'}
         </ThemedText>
       </View>
+
+      {push && (
+        <View style={styles.error}>
+          <ThemedText accessibilityRole="header" type="smallBold">Notifikasi push</ThemedText>
+          {push.registration.state === 'error' ? (
+            <AccountError message={push.registration.message} />
+          ) : (
+            <ThemedText accessibilityLiveRegion="polite" themeColor="textSecondary">{push.registration.message}</ThemedText>
+          )}
+          {push.registration.settings && (
+            <AccountButton label="Buka pengaturan notifikasi" disabled={busy} busy={openNotificationSettings.isPending} onPress={() => openNotificationSettings.mutate()} />
+          )}
+          {openNotificationSettings.isError && <AccountError message="Gagal membuka pengaturan Android. Buka Pengaturan → Aplikasi → JIMUN → Notifikasi." />}
+          {push.test && (push.test.state === 'error' ? (
+            <AccountError message={push.test.message} />
+          ) : (
+            <ThemedText accessibilityLiveRegion="polite" themeColor="textSecondary">{push.test.message}</ThemedText>
+          ))}
+          <AccountButton
+            label="Kirim tes notifikasi"
+            disabled={busy}
+            busy={push.registration.state === 'checking' || push.test?.state === 'checking'}
+            onPress={push.sendTest}
+          />
+        </View>
+      )}
 
       <View>
         <SettingsRow

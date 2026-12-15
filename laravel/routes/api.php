@@ -21,6 +21,9 @@ Route::prefix('v1')->group(function () {
     Route::put('mobile/push-token', [MobilePushTokenController::class, 'update'])
         ->middleware(['auth:sanctum', 'throttle:30,1'])
         ->name('api.v1.mobile.push-token.update');
+    Route::post('mobile/push-test', [MobilePushTokenController::class, 'test'])
+        ->middleware(['auth:sanctum', 'throttle:5,1,push-test'])
+        ->name('api.v1.mobile.push-test');
 
     Route::prefix('auth/mobile')->middleware('throttle:30,1')->group(function () {
         Route::post('google/challenge', [MobileGoogleController::class, 'challenge'])->name('api.v1.mobile.google.challenge');

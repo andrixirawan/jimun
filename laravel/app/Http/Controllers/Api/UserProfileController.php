@@ -25,7 +25,8 @@ class UserProfileController extends Controller
 
         if ($saved && $nameChanged && filled(config('services.firebase.credentials'))) {
             try {
-                $sessionId = $mobileTokens->activeSession($user->id, $user->currentAccessToken())?->value('id');
+                $sessionId = $mobileTokens->activeSession($user->id, $user->currentAccessToken())
+                    ?->whereNotNull('fcm_token')->value('id');
 
                 if ($sessionId !== null) {
                     SendMobilePushNotification::dispatch(

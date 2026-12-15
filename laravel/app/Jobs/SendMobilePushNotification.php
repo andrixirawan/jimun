@@ -24,7 +24,9 @@ class SendMobilePushNotification implements ShouldQueue
         public string $body,
         public string $event,
     ) {
-        $this->onConnection('database')->onQueue('push');
+        if (config('queue.default') === 'sync') {
+            $this->onConnection('deferred');
+        }
     }
 
     public function handle(FirebaseMessaging $messaging): void
