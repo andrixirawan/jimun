@@ -27,6 +27,8 @@ In the output, you'll find options to open the app in a
 
 You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
+Production builds use `https://jimun.shendro.cloud` for the Laravel API and `https://app.shendro.cloud` for the web link. See the production variables in [AGENTS.md](../AGENTS.md).
+
 ## GitHub Actions checks
 
 ```bash

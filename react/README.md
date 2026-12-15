@@ -23,7 +23,7 @@ pnpm start
 
 Server SSR berjalan di `http://localhost:3000` secara default. Untuk build production lokal, set `VITE_LARAVEL_URL` di `react/.env.production` sebelum menjalankan `pnpm build`. Di Vercel, simpan variabel yang sama pada environment Production dan lakukan redeploy agar nilai baru masuk ke bundle.
 
-Untuk sesi berbasis cookie Sanctum, gunakan domain induk yang sama bagi frontend dan backend. Contohnya, jika React memakai `https://app.example.com` dan Laravel memakai `https://api.example.com`, set `VITE_LARAVEL_URL=https://api.example.com` di React. Di Laravel, set `APP_URL=https://api.example.com`, `FRONTEND_URL=https://app.example.com`, `SANCTUM_STATEFUL_DOMAINS=app.example.com`, `CORS_ALLOWED_ORIGINS=https://app.example.com`, `SESSION_DOMAIN=.example.com`, dan `SESSION_SECURE_COOKIE=true`.
+React production berjalan di `https://app.shendro.cloud` pada Vercel dengan `VITE_LARAVEL_URL=https://jimun.shendro.cloud`. Konfigurasi domain, redirect login, dan cookie Sanctum tercatat di [AGENTS.md](../AGENTS.md).
 
 Dari root monorepo, gunakan `react/` sebagai konteks build Docker.
 
