@@ -2,6 +2,8 @@
 
 use App\Enums\UserRole;
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as GoogleUser;
 
@@ -50,8 +52,25 @@ test('Google provisions a new verified Gmail account with a team and subscriber 
     expect($user->hasRole(UserRole::Subscriber->value))->toBeTrue();
 });
 
-test('Google does not link an existing account based on email alone', function () {
-    $user = User::factory()->create();
+test('Google automatically links a verified account using an email Google manages', function (string $email, array $profile) {
+    $user = User::factory()->create(['email' => $email]);
+    Socialite::fake('google', GoogleUser::fake($profile));
+
+    $this->withSession(['state' => 'oauth-state'])
+        ->get(route('auth.google.callback', ['state' => 'oauth-state', 'code' => 'code']))
+        ->assertRedirect();
+
+    $this->assertAuthenticatedAs($user);
+    $this->assertDatabaseCount('users', 1);
+    expect($user->fresh()->google_id)->toBe('123456789');
+    expect($user->fresh()->password)->toBe($user->password);
+})->with([
+    'Gmail with a case difference' => ['Person@gmail.com', ['email' => 'person@gmail.com', 'email_verified' => true]],
+    'Google Workspace' => ['person@example.com', ['email' => 'person@example.com', 'email_verified' => true, 'hd' => 'example.com']],
+]);
+
+test('Google does not automatically link an email hosted by another provider', function () {
+    $user = User::factory()->create(['email' => 'person@example.com']);
     Socialite::fake('google', GoogleUser::fake(['email' => $user->email, 'email_verified' => true]));
 
     $this->withSession(['state' => 'oauth-state'])
@@ -61,6 +80,62 @@ test('Google does not link an existing account based on email alone', function (
 
     $this->assertGuest();
     expect($user->fresh()->google_id)->toBeNull();
+});
+
+test('Google does not automatically link an unverified JIMUN account', function () {
+    $user = User::factory()->unverified()->create(['email' => 'person@gmail.com']);
+    Socialite::fake('google', GoogleUser::fake(['email' => $user->email, 'email_verified' => true]));
+
+    $this->withSession(['state' => 'oauth-state'])
+        ->get(route('auth.google.callback', ['state' => 'oauth-state', 'code' => 'code']))
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors('google');
+
+    $this->assertGuest();
+    expect($user->fresh()->google_id)->toBeNull();
+});
+
+test('Google does not replace a different Google subject on an existing account', function () {
+    $user = User::factory()->create(['email' => 'person@gmail.com', 'google_id' => 'other-subject']);
+    Socialite::fake('google', GoogleUser::fake(['email' => $user->email, 'email_verified' => true]));
+
+    $this->withSession(['state' => 'oauth-state'])
+        ->get(route('auth.google.callback', ['state' => 'oauth-state', 'code' => 'code']))
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors('google');
+
+    $this->assertGuest();
+    expect($user->fresh()->google_id)->toBe('other-subject');
+});
+
+test('an account created through Google can add a password through its email', function () {
+    Notification::fake();
+    $email = 'person@gmail.com';
+    Socialite::fake('google', GoogleUser::fake(['email' => $email, 'email_verified' => true]));
+
+    $this->withSession(['state' => 'oauth-state'])
+        ->get(route('auth.google.callback', ['state' => 'oauth-state', 'code' => 'code']))
+        ->assertRedirect();
+    $user = User::whereEmail($email)->firstOrFail();
+    $this->post(route('logout'))->assertRedirect();
+    $this->post(route('password.email'), ['email' => $email])->assertRedirect();
+
+    Notification::assertSentTo($user, ResetPassword::class);
+    $token = Notification::sent($user, ResetPassword::class)->sole()->token;
+    $this->post(route('password.update'), [
+        'token' => $token,
+        'email' => $email,
+        'password' => 'new-password-for-email-login',
+        'password_confirmation' => 'new-password-for-email-login',
+    ])->assertSessionHasNoErrors()->assertRedirect(route('login'));
+    $this->post(route('login.store'), [
+        'email' => $email,
+        'password' => 'new-password-for-email-login',
+    ])->assertRedirect();
+
+    $this->assertAuthenticatedAs($user);
+    $this->assertDatabaseCount('users', 1);
+    expect($user->fresh()->google_id)->toBe('123456789');
 });
 
 test('Google links a matching account after the signed-in user confirms their password', function () {
@@ -89,4 +164,19 @@ test('a linked Google account still requires its Fortify two-factor challenge', 
     $this->assertGuest();
     $this->post(route('two-factor.login'), ['recovery_code' => 'recovery-code-1'])->assertRedirect();
     $this->assertAuthenticatedAs($user);
+});
+
+test('an automatically linked account still requires its Fortify two-factor challenge', function () {
+    $user = User::factory()->withTwoFactor()->create(['email' => 'person@gmail.com']);
+    Socialite::fake('google', GoogleUser::fake(['email' => $user->email, 'email_verified' => true]));
+
+    $this->withSession(['state' => 'oauth-state'])
+        ->get(route('auth.google.callback', ['state' => 'oauth-state', 'code' => 'code']))
+        ->assertRedirect(route('two-factor.login'))
+        ->assertSessionHas('login.id', $user->id);
+
+    $this->assertGuest();
+    $this->post(route('two-factor.login'), ['recovery_code' => 'recovery-code-1'])->assertRedirect();
+    $this->assertAuthenticatedAs($user);
+    expect($user->fresh()->google_id)->toBe('123456789');
 });
