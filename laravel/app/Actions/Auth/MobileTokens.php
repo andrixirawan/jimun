@@ -4,6 +4,7 @@ namespace App\Actions\Auth;
 
 use App\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -14,6 +15,20 @@ use Laravel\Sanctum\PersonalAccessToken;
  */
 class MobileTokens
 {
+    public function activeSession(User $user): ?Builder
+    {
+        $accessToken = $user->currentAccessToken();
+
+        if (! $accessToken instanceof PersonalAccessToken) {
+            return null;
+        }
+
+        return DB::table('mobile_auth_sessions')
+            ->where('access_token_id', $accessToken->getKey())
+            ->where('user_id', $user->id)
+            ->where('expires_at', '>', now());
+    }
+
     public function issueLoginCode(User $user, string $challenge): string
     {
         $code = Str::random(64);

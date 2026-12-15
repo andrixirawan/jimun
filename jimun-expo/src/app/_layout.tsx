@@ -7,6 +7,7 @@ import { AppState, Platform, View } from 'react-native';
 
 import { LoadingOverlay } from '@/components/loading-overlay';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { usePushNotifications } from '@/hooks/use-push-notifications';
 import { useCurrentUser, useSessionOperation } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { useSessionStore } from '@/lib/auth';
@@ -18,8 +19,9 @@ function AuthStack() {
   const session = useCurrentUser();
   const operation = useSessionOperation();
   const theme = useTheme();
-  const hasAccessToken = useSessionStore((state) => state.accessToken !== null);
-  const signedIn = Boolean(session.data) && hasAccessToken;
+  const accessToken = useSessionStore((state) => state.accessToken);
+  const signedIn = Boolean(session.data && accessToken);
+  usePushNotifications(signedIn ? accessToken : null);
   const starting = !operation && session.isPending && session.isFetching && Platform.OS !== 'web';
   const busyLabel = starting ? 'Memeriksa sesi…' : operation;
 

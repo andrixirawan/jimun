@@ -3,3 +3,6 @@
 .env.*
 !.env.example
 node_modules/
+/google-services.json
+/jimun-expo/google-services.json
+/*-firebase-adminsdk-*.json

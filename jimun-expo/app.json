@@ -9,6 +9,7 @@
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "cloud.shendro.jimun",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#F0EAFE",
         "foregroundImage": "./assets/images/jimun-mark.png"
@@ -29,7 +30,13 @@
           "imageWidth": 132
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "account-updates"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

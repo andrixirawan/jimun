@@ -25,6 +25,10 @@ return [
         'guzzle' => ['connect_timeout' => 5, 'timeout' => 10],
     ],
 
+    'firebase' => [
+        'credentials' => env('FCM_CREDENTIALS'),
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

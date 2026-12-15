@@ -2,21 +2,43 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Auth\MobileTokens;
 use App\Concerns\ProfileValidationRules;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
+use App\Jobs\SendMobilePushNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Throwable;
 
 class UserProfileController extends Controller
 {
     use ProfileValidationRules;
 
-    public function update(Request $request): JsonResponse
+    public function update(Request $request, MobileTokens $mobileTokens): JsonResponse
     {
         $validated = $request->validate(['name' => $this->nameRules()]);
         $user = $request->user();
-        $user->update(['name' => $validated['name']]);
+        $user->fill(['name' => $validated['name']]);
+        $nameChanged = $user->isDirty('name');
+        $saved = $user->save();
+
+        if ($saved && $nameChanged && filled(config('services.firebase.credentials'))) {
+            try {
+                $sessionId = $mobileTokens->activeSession($user)?->value('id');
+
+                if ($sessionId !== null) {
+                    SendMobilePushNotification::dispatch(
+                        $sessionId,
+                        title: 'Nama berhasil diperbarui',
+                        body: 'Perubahan nama akun JIMUN Anda sudah disimpan.',
+                        event: 'profile.name_updated',
+                    )->afterCommit();
+                }
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
 
         return UserResource::make($user)->response()->header('Cache-Control', 'no-store');
     }
