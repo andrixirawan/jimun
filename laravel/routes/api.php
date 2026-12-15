@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\UserProfileController;
 use App\Http\Controllers\Auth\MobileGoogleController;
 use App\Http\Controllers\Auth\MobileTokenController;
 use App\Http\Resources\UserResource;
@@ -12,6 +13,9 @@ Route::prefix('v1')->group(function () {
         ->header('Cache-Control', 'no-store'))
         ->middleware('auth:sanctum')
         ->name('api.v1.user');
+    Route::patch('user', [UserProfileController::class, 'update'])
+        ->middleware('auth:sanctum')
+        ->name('api.v1.user.update');
 
     Route::prefix('auth/mobile')->middleware('throttle:30,1')->group(function () {
         Route::post('google/challenge', [MobileGoogleController::class, 'challenge'])->name('api.v1.mobile.google.challenge');

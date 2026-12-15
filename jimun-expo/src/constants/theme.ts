@@ -7,30 +7,39 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
+export const Brand = {
+  violet: '#392480',
+  ink: '#211641',
+  lime: '#E1FA70',
+  mist: '#F0EAFE',
+} as const;
+
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#F4F5EE',
+    text: '#241C35',
+    background: '#F9F7FC',
     surface: '#FFFFFF',
-    outline: '#DAE0D5',
-    accent: '#345A45',
-    errorSurface: '#FCEDEA',
-    errorText: '#8B3025',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    outline: '#DFD8E9',
+    accent: '#593DB0',
+    onAccent: '#FFFFFF',
+    errorSurface: '#FCEBEF',
+    errorText: '#97263D',
+    backgroundElement: '#F0EAFE',
+    backgroundSelected: '#E8DFFC',
+    textSecondary: '#655A75',
   },
   dark: {
-    text: '#ffffff',
-    background: '#121C17',
-    surface: '#1C2A22',
-    outline: '#3C4D43',
-    accent: '#C2EDA7',
-    errorSurface: '#4A2824',
-    errorText: '#FDC9BF',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: '#F6F0FC',
+    background: '#171122',
+    surface: '#20182D',
+    outline: '#413552',
+    accent: '#CFBDFF',
+    onAccent: '#281B45',
+    errorSurface: '#492634',
+    errorText: '#FFC1CD',
+    backgroundElement: '#2B2040',
+    backgroundSelected: '#3A2A57',
+    textSecondary: '#BDAFCB',
   },
 } as const;
 

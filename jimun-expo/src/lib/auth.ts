@@ -1,4 +1,4 @@
-import { CanceledError, isAxiosError } from 'axios';
+import { CanceledError, isAxiosError, type AxiosResponse } from 'axios';
 import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
 import * as SecureStore from 'expo-secure-store';
@@ -50,18 +50,11 @@ function refreshAccessToken() {
   return refreshing;
 }
 
-export async function loadUser(signal?: AbortSignal): Promise<User | null> {
+async function requestUser(request: (bearer: string) => Promise<AxiosResponse<{ data: User }>>, signal?: AbortSignal): Promise<User | null> {
   const token = useSessionStore.getState().accessToken ?? (await refreshAccessToken());
   if (!token) return null;
 
-  const load = (bearer: string) =>
-    api.get<{ data: User }>('/user', {
-      headers: { Authorization: `Bearer ${bearer}` },
-      signal,
-      validateStatus: (status) => status === 200 || status === 401,
-    });
-
-  const response = await load(token);
+  const response = await request(token);
   if (response.status === 200) return response.data.data;
 
   if (signal?.aborted) throw new CanceledError();
@@ -69,13 +62,31 @@ export async function loadUser(signal?: AbortSignal): Promise<User | null> {
   const renewed = current === token ? await refreshAccessToken() : current;
   if (!renewed) return null;
 
-  const retry = await load(renewed);
+  const retry = await request(renewed);
   if (retry.status === 401) {
     await clearSession();
     return null;
   }
 
   return retry.data.data;
+}
+
+function userRequestConfig(bearer: string, signal?: AbortSignal) {
+  return {
+    headers: { Authorization: `Bearer ${bearer}` },
+    signal,
+    validateStatus: (status: number) => status === 200 || status === 401,
+  };
+}
+
+export function loadUser(signal?: AbortSignal) {
+  return requestUser((bearer) => api.get('/user', userRequestConfig(bearer, signal)), signal);
+}
+
+export async function updateName(name: string) {
+  const user = await requestUser((bearer) => api.patch('/user', { name }, userRequestConfig(bearer)));
+  if (!user) throw new Error('Sesi berakhir. Silakan masuk kembali.');
+  return user;
 }
 
 export type SignInMethod =

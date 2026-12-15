@@ -91,7 +91,7 @@ export default function SignInScreen() {
   }
 
   return (
-    <AccountPage title="Selamat datang" description="Masuk ke JIMUN untuk mengakses akun Anda.">
+    <AccountPage title="Masuk ke JIMUN" description="Pilih cara masuk untuk melanjutkan ke akunmu.">
       {session.fetchStatus === 'paused' || session.isError ? (
         <>
           <AccountError message={session.fetchStatus === 'paused'
