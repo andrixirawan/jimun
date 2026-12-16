@@ -32,16 +32,14 @@ class SendLoginNotification
             ipAddress: $request->ip() ?? 'Tidak diketahui',
         );
 
-        defer(function () use ($user, $notification): void {
-            try {
-                $user->notify($notification);
-            } catch (Throwable $exception) {
-                Log::warning('Failed to send login email notification.', [
-                    'user_id' => $user->id,
-                    'reference' => $notification->reference,
-                    'exception_type' => $exception::class,
-                ]);
-            }
-        });
+        try {
+            $user->notify($notification);
+        } catch (Throwable $exception) {
+            Log::error('Failed to queue login email notification.', [
+                'user_id' => $user->id,
+                'reference' => $notification->reference,
+                'exception_type' => $exception::class,
+            ]);
+        }
     }
 }

@@ -2,11 +2,22 @@
 
 namespace App\Notifications;
 
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class NewLogin extends Notification
+class NewLogin extends Notification implements ShouldQueue
 {
+    use Queueable;
+
+    public const QUEUE = 'login-emails';
+
+    public int $tries = 3;
+
+    /** @var list<int> */
+    public array $backoff = [60, 180];
+
     public function __construct(
         public readonly string $reference,
         public readonly string $occurredAt,
@@ -14,7 +25,9 @@ class NewLogin extends Notification
         public readonly string $method,
         public readonly string $platform,
         public readonly string $ipAddress,
-    ) {}
+    ) {
+        $this->onConnection('database')->onQueue(self::QUEUE)->afterCommit();
+    }
 
     /** @return list<string> */
     public function via(object $notifiable): array

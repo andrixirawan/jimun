@@ -2,7 +2,10 @@
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Notifications\NewLogin;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as GoogleUser;
@@ -50,6 +53,31 @@ test('Google provisions a new verified Gmail account with a team and subscriber 
     expect($user->hasVerifiedEmail())->toBeTrue();
     expect($user->currentTeam)->not->toBeNull();
     expect($user->hasRole(UserRole::Subscriber->value))->toBeTrue();
+});
+
+test('a Google login queues its email for a separate worker on sync hosting', function () {
+    config(['mail.default' => 'array', 'queue.default' => 'sync']);
+    $user = User::factory()->create(['email' => 'person@gmail.com', 'google_id' => '123456789']);
+    Socialite::fake('google', GoogleUser::fake(['email' => $user->email, 'email_verified' => true]));
+
+    $this->withSession(['state' => 'oauth-state'])
+        ->get(route('auth.google.callback', ['state' => 'oauth-state', 'code' => 'code']))
+        ->assertRedirect();
+
+    $transport = Mail::mailer('array')->getSymfonyTransport();
+    expect($transport->messages())->toBeEmpty();
+    $this->assertDatabaseHas('jobs', ['queue' => NewLogin::QUEUE, 'attempts' => 0]);
+
+    expect(Artisan::call('queue:work', [
+        'connection' => 'database',
+        '--queue' => NewLogin::QUEUE,
+        '--once' => true,
+    ]))->toBe(0);
+
+    $message = $transport->messages()->sole()->getOriginalMessage();
+    expect($message->getSubject())->toBe('Login baru ke JIMUN');
+    expect($message->getTo()[0]->getAddress())->toBe($user->email);
+    $this->assertDatabaseCount('jobs', 0);
 });
 
 test('Google automatically links a verified account using an email Google manages', function (string $email, array $profile) {
