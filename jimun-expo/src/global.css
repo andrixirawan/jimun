@@ -16,6 +16,7 @@
       --color-line: #ded8ee;
       --color-accent: #572cda;
       --color-selection: #e9dfff;
+      --color-logo-surface: #eee7ff;
       --color-danger: #ab2647;
       --color-danger-bg: #fce8ef;
     }
@@ -28,10 +29,35 @@
       --color-line: #3e3455;
       --color-accent: #cab4ff;
       --color-selection: #392859;
+      --color-logo-surface: #b6a1e8;
       --color-danger: #ffb2c6;
       --color-danger-bg: #482337;
     }
   }
+}
+
+@utility type-title {
+  @apply text-[32px] leading-10 font-bold tracking-tight;
+}
+
+@utility type-heading {
+  @apply text-xl leading-7 font-bold;
+}
+
+@utility type-body {
+  @apply text-base leading-6;
+}
+
+@utility type-label {
+  @apply text-[15px] leading-5 font-semibold;
+}
+
+@utility type-detail {
+  @apply text-sm leading-5;
+}
+
+@utility type-caption {
+  @apply text-xs leading-4 font-semibold;
 }
 
 :root {

@@ -1,0 +1,35 @@
+import createIconSet from '@expo/vector-icons/createIconSet';
+import type { ComponentProps } from 'react';
+
+// Code points from the Remix Icon font distributed by remixicon.
+const glyphs = {
+  'home-5-line': 0xEE1F,
+  'home-5-fill': 0xEE1E,
+  'compass-3-line': 0xEBBE,
+  'compass-3-fill': 0xEBBD,
+  'bar-chart-box-line': 0xEA98,
+  'bar-chart-box-fill': 0xEA97,
+  'user-3-line': 0xF256,
+  'user-3-fill': 0xF255,
+  'menu-2-line': 0xEF32,
+  'settings-3-line': 0xF0E6,
+  'notification-3-line': 0xEF94,
+  'close-line': 0xEB99,
+  'arrow-left-line': 0xEA60,
+  'arrow-right-s-line': 0xEA6E,
+  'lock-line': 0xEECE,
+  'mail-line': 0xEEF6,
+  'logout-box-r-line': 0xEEDA,
+  'checkbox-circle-fill': 0xEB80,
+  'check-line': 0xEB7B,
+  'sun-line': 0xF1BF,
+  'moon-line': 0xEF75,
+  'computer-line': 0xEBCA,
+};
+
+const RemixIcon = createIconSet(glyphs, 'RemixIcon', require('remixicon/fonts/remixicon.ttf'));
+export type AppIconName = keyof typeof glyphs;
+
+export function AppIcon(props: ComponentProps<typeof RemixIcon>) {
+  return <RemixIcon {...props} accessible={false} importantForAccessibility="no" allowFontScaling={false} />;
+}

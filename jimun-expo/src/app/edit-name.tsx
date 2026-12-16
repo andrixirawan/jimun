@@ -54,7 +54,7 @@ function EditNameForm({ name }: { name: string }) {
             <FormField
               ref={field.ref}
               label="Nama lengkap"
-              icon={{ ios: 'person', android: 'person', web: 'person' }}
+              icon="user-3-line"
               autoCapitalize="words"
               autoComplete="name"
               editable={!update.isPending}

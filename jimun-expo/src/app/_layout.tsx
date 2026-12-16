@@ -1,7 +1,7 @@
 import '@/global.css';
 
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -9,6 +9,7 @@ import { AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { LoadingOverlay } from '@/components/loading-overlay';
+import { IconButton } from '@/components/ui/tap-target';
 import { usePushNotifications } from '@/hooks/use-push-notifications';
 import { useCurrentUser, useSigningOut } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
@@ -44,6 +45,11 @@ function AuthStack() {
             headerStyle: { backgroundColor: theme.surface },
             headerTintColor: theme.text,
             headerShadowVisible: false,
+            headerTitleStyle: { fontSize: 18, fontWeight: '700' },
+            headerBackVisible: false,
+            headerLeft: ({ canGoBack }) => canGoBack
+              ? <IconButton label="Kembali" icon="arrow-left-line" onPress={() => router.back()} />
+              : null,
           }}>
             <Stack.Protected guard={!signedIn}>
               <Stack.Screen name="index" />

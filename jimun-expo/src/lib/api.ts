@@ -23,15 +23,17 @@ export function authError(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
-export function googleSignInError(error: unknown): string {
-  const fallback = 'Gagal masuk dengan Google. Coba lagi.';
+export function signInError(error: unknown): string {
+  const path = isAxiosError(error) ? error.config?.url : undefined;
+  const fallback = path?.startsWith('/auth/mobile/google')
+    ? 'Gagal masuk dengan Google. Coba lagi.'
+    : 'Belum bisa melanjutkan. Coba lagi.';
   if (!isAxiosError<{ message?: string; errors?: { google?: string[] } }>(error)) {
     return authError(error, fallback);
   }
 
   const response = error.response;
-  const path = error.config?.url;
-  if (response && path?.startsWith('/auth/mobile/google') && [401, 422, 503].includes(response.status)) {
+  if (response && [401, 422, 503].includes(response.status)) {
     return response.data?.errors?.google?.[0] ?? response.data?.message ?? fallback;
   }
 

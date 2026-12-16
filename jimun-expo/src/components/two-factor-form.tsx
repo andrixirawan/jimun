@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { AccountButton, AccountPage } from '@/components/account-page';
 import { FormField } from '@/components/ui/form-field';
 import { useSignIn } from '@/hooks/use-session';
-import { googleSignInError } from '@/lib/api';
+import { signInError } from '@/lib/api';
 
 const authenticator = z.object({ code: z.string().trim().regex(/^[0-9]{6}$/, 'Masukkan enam digit dari aplikasi autentikator.') });
 const recoveryCode = z.object({ code: z.string().trim().min(1, 'Masukkan kode pemulihan.').max(128, 'Kode pemulihan terlalu panjang.') });
@@ -25,14 +25,13 @@ export function TwoFactorForm({ token, onBack }: { token: string; onBack: () => 
     if (signIn.isPending) return;
     Keyboard.dismiss();
     signIn.mutate({ type: 'two-factor', token, code, recovery }, {
-      onError: (error) => setError('code', { type: 'server', message: googleSignInError(error) }),
+      onError: (error) => setError('code', { type: 'server', message: signInError(error) }),
     });
   });
 
   return (
     <AccountPage
       title="Verifikasi dua langkah"
-      description={recovery ? 'Gunakan salah satu kode pemulihan akunmu.' : 'Masukkan kode dari aplikasi autentikator.'}
       onBack={signIn.isPending ? undefined : onBack}
     >
       <Controller
@@ -43,7 +42,7 @@ export function TwoFactorForm({ token, onBack }: { token: string; onBack: () => 
             key={label}
             ref={field.ref}
             label={label}
-            icon={{ ios: 'lock', android: 'lock', web: 'lock' }}
+            icon="lock-line"
             autoCapitalize="none"
             autoCorrect={false}
             autoComplete={recovery ? 'off' : 'one-time-code'}

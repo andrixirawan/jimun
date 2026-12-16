@@ -6,7 +6,7 @@ export function BrandMark({ size = 36 }: { size?: number }) {
     <View
       accessible={false}
       importantForAccessibility="no-hide-descendants"
-      className="items-center justify-center bg-selection"
+      className="items-center justify-center bg-logo-surface"
       style={{ width: size, height: size, borderRadius: size * 0.31, borderCurve: 'continuous' }}
     >
       <Image

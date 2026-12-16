@@ -12,7 +12,7 @@ export function LoadingOverlay({ label, startup = false }: { label: string; star
       <View className="items-center gap-4 rounded-[22px] bg-surface px-7 py-5">
         {startup && <BrandMark size={94} />}
         <ActivityIndicator colorClassName="accent-accent" />
-        <Text accessibilityRole="progressbar" accessibilityLiveRegion="polite" className="text-sm font-semibold text-ink">
+        <Text accessibilityRole="progressbar" accessibilityLiveRegion="polite" className="type-label text-ink">
           {label}
         </Text>
       </View>

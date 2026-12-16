@@ -1,51 +1,44 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import type { PropsWithChildren } from 'react';
+import { useState, type PropsWithChildren } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandMark } from '@/components/brand-mark';
+import { ThemePicker } from '@/components/theme-picker';
+import { AppIcon, type AppIconName } from '@/components/ui/app-icon';
 import { IconButton, TapTarget } from '@/components/ui/tap-target';
 import { useTheme } from '@/hooks/use-theme';
 
-export function AccountPage({ title, description, onBack, children }: PropsWithChildren<{
+export function AccountPage({ title, onBack, children }: PropsWithChildren<{
   title: string;
-  description?: string;
   onBack?: () => void;
 }>) {
   const insets = useSafeAreaInsets();
+  const theme = useTheme();
+  const [themeOpen, setThemeOpen] = useState(false);
 
   return (
     <KeyboardAvoidingView className="flex-1 bg-surface" behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined}>
-      <View
-        pointerEvents="none"
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        className="absolute -top-32 -right-36 h-80 w-[530px] -rotate-12 rounded-[160px] bg-selection opacity-55"
-      />
+      <View className="z-10 min-h-12 flex-row items-center justify-between px-3" style={{ marginTop: insets.top }}>
+        <View>{onBack && <IconButton label="Kembali" icon="arrow-left-line" onPress={onBack} />}</View>
+        <IconButton label="Ubah tema" icon={theme.dark ? 'moon-line' : 'sun-line'} onPress={() => setThemeOpen(true)} />
+      </View>
       <ScrollView
         contentInsetAdjustmentBehavior="never"
         keyboardShouldPersistTaps="handled"
-        contentContainerClassName="grow items-center px-6"
-        contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 28 }}
+        contentContainerClassName="grow items-center justify-center px-6 pt-5"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
       >
-        <View className="w-full max-w-[420px] flex-1 justify-center gap-7">
-          {onBack && (
-            <View className="absolute top-0 left-0 z-10">
-              <IconButton label="Kembali" icon={{ ios: 'arrow.left', android: 'arrow_back', web: 'arrow_back' }} onPress={onBack} />
-            </View>
-          )}
-          <View className="items-center pt-13 pb-2">
-            <BrandMark size={80} />
-          </View>
-          <View className="gap-2">
-            <Text accessibilityRole="header" className="text-[34px] leading-10 font-bold tracking-tight text-ink">{title}</Text>
-            {description && <Text className="text-base leading-6 text-muted">{description}</Text>}
+        <View className="w-full max-w-[420px] gap-6">
+          <View className="items-center gap-3">
+            <BrandMark size={72} />
+            <Text accessibilityRole="header" className="text-center type-title text-ink">{title}</Text>
           </View>
           <View className="gap-3">{children}</View>
         </View>
       </ScrollView>
+      <ThemePicker open={themeOpen} onClose={() => setThemeOpen(false)} />
     </KeyboardAvoidingView>
   );
 }
@@ -55,15 +48,16 @@ type AccountButtonProps = {
   onPress: () => void;
   disabled?: boolean;
   busy?: boolean;
-  variant?: 'primary' | 'secondary' | 'google' | 'text';
-  icon?: SymbolViewProps['name'];
+  variant?: 'primary' | 'secondary' | 'google' | 'text' | 'danger';
+  icon?: AppIconName;
 };
 
 export function AccountButton({ label, onPress, disabled, busy, variant = 'secondary', icon }: AccountButtonProps) {
   const theme = useTheme();
   const primary = variant === 'primary';
   const text = variant === 'text';
-  const foreground = primary ? '#ffffff' : text ? theme.accent : theme.text;
+  const danger = variant === 'danger';
+  const foreground = primary ? '#ffffff' : text ? theme.accent : danger ? theme.errorText : theme.text;
 
   return (
     <TapTarget
@@ -71,20 +65,20 @@ export function AccountButton({ label, onPress, disabled, busy, variant = 'secon
       accessibilityState={{ busy, disabled: Boolean(disabled || busy) }}
       disabled={disabled || busy}
       onPress={onPress}
-      className={`min-h-12 flex-row items-center justify-center gap-2.5 overflow-hidden rounded-[14px] px-4 py-3 active:opacity-80 disabled:opacity-55 ${primary || text ? '' : 'border border-line bg-surface'}`}
+      className={`min-h-12 flex-row items-center justify-center gap-2.5 overflow-hidden rounded-[14px] px-4 py-3 active:opacity-80 disabled:opacity-55 ${danger ? 'bg-danger-bg' : primary || text ? '' : 'border border-line bg-surface'}`}
     >
       {primary && <LinearGradient colors={theme.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
       {busy ? <ActivityIndicator size="small" color={foreground} /> : variant === 'google' ? (
         <Image accessible={false} source={require('../../assets/images/google-g.png')} style={{ width: 19, height: 19 }} contentFit="contain" />
-      ) : icon && <SymbolView name={icon} size={19} tintColor={foreground} />}
-      <Text className={`shrink text-center text-[15px] font-semibold ${primary ? 'text-white' : text ? 'text-accent' : 'text-ink'}`}>{label}</Text>
+      ) : icon && <AppIcon name={icon} size={19} color={foreground} />}
+      <Text className={`shrink text-center type-label ${primary ? 'text-white' : text ? 'text-accent' : danger ? 'text-danger' : 'text-ink'}`}>{label}</Text>
     </TapTarget>
   );
 }
 
 export function AccountError({ message }: { message: string }) {
   return (
-    <Text accessibilityRole="alert" accessibilityLiveRegion="polite" className="overflow-hidden rounded-xl bg-danger-bg px-3 py-2 text-sm leading-5 text-danger">
+    <Text selectable accessibilityRole="alert" accessibilityLiveRegion="polite" className="overflow-hidden rounded-xl bg-danger-bg px-3 py-2 type-detail text-danger">
       {message}
     </Text>
   );

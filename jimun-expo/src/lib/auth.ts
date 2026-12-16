@@ -1,14 +1,10 @@
 import { CanceledError, isAxiosError, type AxiosResponse } from 'axios';
-import * as Crypto from 'expo-crypto';
-import * as Linking from 'expo-linking';
 import * as SecureStore from 'expo-secure-store';
-import * as WebBrowser from 'expo-web-browser';
 import { create } from 'zustand';
 
 import { api, laravelUrl } from '@/lib/api';
-import { selectGoogleAccount } from '@/lib/google-account';
+import { clearGoogleSession, selectGoogleAccount } from '@/lib/google-account';
 
-const callbackUrl = 'jimunexpo://auth/callback';
 const refreshKey = 'jimun.refresh-token';
 
 type Tokens = { access_token: string; refresh_token: string };
@@ -18,6 +14,7 @@ export const useSessionStore = create<{ accessToken: string | null }>(() => ({
   accessToken: null,
 }));
 let refreshing: Promise<string | null> | null = null;
+let signingOut = false;
 
 async function clearSession() {
   await SecureStore.deleteItemAsync(refreshKey);
@@ -31,6 +28,8 @@ async function saveTokens(tokens: Tokens) {
 }
 
 function refreshAccessToken() {
+  if (signingOut) return Promise.resolve(null);
+
   refreshing ??= (async () => {
     const refreshToken = await SecureStore.getItemAsync(refreshKey);
     if (!refreshToken) return null;
@@ -52,7 +51,8 @@ function refreshAccessToken() {
 
 async function requestUser(request: (bearer: string) => Promise<AxiosResponse<{ data: User }>>, signal?: AbortSignal): Promise<User | null> {
   const token = useSessionStore.getState().accessToken ?? (await refreshAccessToken());
-  if (!token) return null;
+  if (signal?.aborted) throw new CanceledError();
+  if (!token || signingOut) return null;
 
   const response = await request(token);
   if (response.status === 200) return response.data.data;
@@ -64,7 +64,7 @@ async function requestUser(request: (bearer: string) => Promise<AxiosResponse<{ 
 
   const retry = await request(renewed);
   if (retry.status === 401) {
-    await clearSession();
+    if (!signingOut && useSessionStore.getState().accessToken === renewed) await clearSession();
     return null;
   }
 
@@ -89,78 +89,75 @@ export async function updateName(name: string) {
   return user;
 }
 
+export async function sendVerificationEmail() {
+  const user = await requestUser((bearer) => api.post('/user/email/verification-notification', null, userRequestConfig(bearer)));
+  if (!user) throw new Error('Sesi berakhir. Silakan masuk kembali.');
+  return user;
+}
+
+type Credentials = { email: string; password: string };
 export type SignInMethod =
-  | { type: 'browser' }
+  | ({ type: 'password' } & Credentials)
+  | ({ type: 'register'; name: string; password_confirmation: string } & Credentials)
   | { type: 'google' }
   | { type: 'two-factor'; token: string; code: string; recovery: boolean };
 
 export type SignInResult = 'signed-in' | 'cancelled' | { twoFactorToken: string };
+type SignInResponse = Tokens | { two_factor_token: string };
 
 export async function signIn(method: SignInMethod): Promise<SignInResult> {
-  if (method.type === 'google') {
-    if (!__DEV__ && !laravelUrl.startsWith('https://')) {
-      throw new Error('Masuk dengan Google memerlukan koneksi HTTPS ke JIMUN.');
+  if (!__DEV__ && !laravelUrl.startsWith('https://')) {
+    throw new Error('Masuk memerlukan koneksi HTTPS ke JIMUN.');
+  }
+
+  let response: AxiosResponse<SignInResponse>;
+  switch (method.type) {
+    case 'google': {
+      const { data: challenge } = await api.post<{ client_id: string; nonce: string }>('/auth/mobile/google/challenge');
+      const idToken = await selectGoogleAccount(challenge.client_id, challenge.nonce);
+      if (!idToken) return 'cancelled';
+      try {
+        response = await api.post('/auth/mobile/google', { id_token: idToken, nonce: challenge.nonce });
+      } finally {
+        await clearGoogleSession();
+      }
+      break;
     }
-
-    const { data: challenge } = await api.post<{ client_id: string; nonce: string }>('/auth/mobile/google/challenge');
-    const idToken = await selectGoogleAccount(challenge.client_id, challenge.nonce);
-    if (!idToken) return 'cancelled';
-
-    const { data } = await api.post<Tokens | { two_factor_token: string }>('/auth/mobile/google', {
-      id_token: idToken,
-      nonce: challenge.nonce,
-    });
-
-    if ('two_factor_token' in data) return { twoFactorToken: data.two_factor_token };
-    await saveTokens(data);
-    return 'signed-in';
+    case 'two-factor': {
+      const { token, code, recovery } = method;
+      response = await api.post('/auth/mobile/two-factor', {
+        two_factor_token: token,
+        ...(recovery ? { recovery_code: code } : { code }),
+      });
+      break;
+    }
+    case 'register':
+    case 'password': {
+      const { type, ...input } = method;
+      response = await api.post(type === 'register' ? '/auth/mobile/register' : '/auth/mobile/login', input);
+      break;
+    }
   }
 
-  if (method.type === 'two-factor') {
-    const { data } = await api.post<Tokens>('/auth/mobile/google/two-factor', {
-      two_factor_token: method.token,
-      ...(method.recovery ? { recovery_code: method.code } : { code: method.code }),
-    });
-    await saveTokens(data);
-    return 'signed-in';
-  }
-
-  return signInWithBrowser();
-}
-
-async function signInWithBrowser(): Promise<SignInResult> {
-  const bytes = await Crypto.getRandomBytesAsync(32);
-  const verifier = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  const digest = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier, {
-    encoding: Crypto.CryptoEncoding.BASE64,
-  });
-  const challenge = digest.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-
-  const result = await WebBrowser.openAuthSessionAsync(
-    `${laravelUrl}/auth/mobile/login?code_challenge=${challenge}`,
-    callbackUrl,
-  );
-
-  if (result.type !== 'success') return 'cancelled';
-
-  const { queryParams } = Linking.parse(result.url);
-  const code = queryParams?.code;
-  if (!result.url.startsWith(`${callbackUrl}?`) || typeof code !== 'string' || !/^[a-zA-Z0-9]{64}$/.test(code)) {
-    throw new Error('Tautan masuk tidak valid. Mulai lagi dari aplikasi JIMUN.');
-  }
-
-  const { data } = await api.post<Tokens>('/auth/mobile/exchange', { code, code_verifier: verifier });
-  await saveTokens(data);
+  if ('two_factor_token' in response.data) return { twoFactorToken: response.data.two_factor_token };
+  await saveTokens(response.data);
   return 'signed-in';
 }
 
 export async function signOut() {
-  await refreshing;
-  const refreshToken = await SecureStore.getItemAsync(refreshKey);
+  signingOut = true;
+  try {
+    await refreshing?.catch(() => undefined);
+    const refreshToken = await SecureStore.getItemAsync(refreshKey);
+    await clearSession();
 
-  if (refreshToken) {
-    await api.post('/auth/mobile/logout', { refresh_token: refreshToken });
+    await Promise.all([
+      clearGoogleSession(),
+      refreshToken
+        ? api.post('/auth/mobile/logout', { refresh_token: refreshToken }).catch(() => undefined)
+        : undefined,
+    ]);
+  } finally {
+    signingOut = false;
   }
-
-  await clearSession();
 }

@@ -113,3 +113,27 @@ test('native Google sign-in requires two-factor verification before issuing a se
     Notification::assertSentTo($user, NewLogin::class, fn (NewLogin $notification) => $notification->method === 'Google dan verifikasi dua langkah');
     Notification::assertCount(1);
 });
+
+test('native Google sign-in accepts a fresh credential for the same account after logout', function () {
+    Notification::fake();
+    $user = User::factory()->create(['google_id' => 'google-subject', 'email' => 'person@gmail.com']);
+    $challenge = route('api.v1.mobile.google.challenge');
+    $login = route('api.v1.mobile.google.login');
+    $previousNonce = $this->postJson($challenge)->assertOk()->json('nonce');
+    $previousCredential = mobileGoogleCredential($previousNonce);
+    $session = $this->postJson($login, ['nonce' => $previousNonce, 'id_token' => $previousCredential])->assertOk()->json();
+
+    $this->postJson(route('api.v1.mobile.logout'), ['refresh_token' => $session['refresh_token']])->assertNoContent();
+    $this->getJson('/api/v1/user', ['Authorization' => 'Bearer '.$session['access_token']])->assertUnauthorized();
+
+    $nonce = $this->postJson($challenge)->assertOk()->json('nonce');
+    expect($nonce)->not->toBe($previousNonce);
+    $this->postJson($login, ['nonce' => $nonce, 'id_token' => $previousCredential])->assertUnauthorized();
+    $tokens = $this->postJson($login, ['nonce' => $nonce, 'id_token' => mobileGoogleCredential($nonce)])
+        ->assertOk()->assertJsonStructure(['access_token', 'refresh_token'])->json();
+
+    $this->getJson('/api/v1/user', ['Authorization' => 'Bearer '.$tokens['access_token']])
+        ->assertOk()->assertJsonPath('data.id', $user->id);
+    $this->assertDatabaseCount('mobile_auth_sessions', 1);
+    $this->assertDatabaseCount('users', 1);
+});

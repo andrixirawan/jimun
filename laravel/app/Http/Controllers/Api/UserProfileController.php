@@ -9,11 +9,24 @@ use App\Http\Resources\UserResource;
 use App\Jobs\SendMobilePushNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Laravel\Fortify\Features;
 use Throwable;
 
 class UserProfileController extends Controller
 {
     use ProfileValidationRules;
+
+    public function sendVerification(Request $request): JsonResponse
+    {
+        abort_unless(Features::enabled(Features::emailVerification()), 404);
+
+        $user = $request->user();
+        if (! $user->hasVerifiedEmail()) {
+            $user->sendEmailVerificationNotification();
+        }
+
+        return UserResource::make($user)->response()->header('Cache-Control', 'no-store');
+    }
 
     public function update(Request $request, MobileTokens $mobileTokens): JsonResponse
     {

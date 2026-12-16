@@ -1,7 +1,7 @@
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Platform } from 'react-native';
 
-import { loadUser, signIn, signOut, updateName } from '@/lib/auth';
+import { loadUser, sendVerificationEmail, signIn, signOut, updateName } from '@/lib/auth';
 
 const userKey = ['auth', 'user'];
 const logoutKey = ['auth', 'logout'];
@@ -26,12 +26,29 @@ export function useSignIn() {
   return useMutation({
     mutationKey: loginKey,
     mutationFn: signIn,
+    networkMode: 'always',
     gcTime: 0,
     onSuccess: async (result) => {
       if (result === 'signed-in') {
         await queryClient.cancelQueries({ queryKey: userKey });
         await queryClient.invalidateQueries({ queryKey: userKey });
       }
+    },
+  });
+}
+
+export function useSigningIn() {
+  return useIsMutating({ mutationKey: loginKey }) > 0;
+}
+
+export function useSendVerificationEmail() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: sendVerificationEmail,
+    networkMode: 'always',
+    onSuccess: (user) => {
+      queryClient.setQueryData(userKey, user);
     },
   });
 }
@@ -58,6 +75,7 @@ export function useSignOut() {
 
   return useMutation({
     mutationKey: logoutKey,
+    networkMode: 'always',
     mutationFn: async () => {
       await queryClient.cancelQueries({ queryKey: userKey });
       await signOut();
