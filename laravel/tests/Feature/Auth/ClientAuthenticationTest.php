@@ -3,8 +3,10 @@
 use App\Actions\Auth\MobileTokens;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
+use App\Notifications\NewLogin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('React returns through Fortify and reads the Sanctum session', function () {
@@ -38,6 +40,7 @@ test('React returns through Fortify and reads the Sanctum session', function () 
 });
 
 test('Expo consumes an approved code once and rotates and revokes its own credentials', function () {
+    Notification::fake();
     $user = User::factory()->withTwoFactor()->create();
     $verifier = str_repeat('x', 64);
     $challenge = 'fOEAlx9k5wAej-WlGXPs3-HO1Cvv5-6NX9YhlQa1OTw';
@@ -94,6 +97,11 @@ test('Expo consumes an approved code once and rotates and revokes its own creden
     $this->postJson($refresh, ['refresh_token' => $refreshed['refresh_token']])->assertUnauthorized();
     $this->assertDatabaseCount('mobile_auth_sessions', 0);
     $this->assertDatabaseCount('personal_access_tokens', 0);
+    Notification::assertSentTo($user, NewLogin::class, fn (NewLogin $notification) => $notification->source === 'Aplikasi JIMUN'
+        && $notification->method === 'Otorisasi melalui browser');
+    Notification::assertSentTo($user, NewLogin::class, fn (NewLogin $notification) => $notification->source === 'Web'
+        && $notification->method === 'Verifikasi dua langkah');
+    Notification::assertCount(2);
 });
 
 test('Expo cannot exchange an expired login code', function () {

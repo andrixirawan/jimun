@@ -42,7 +42,7 @@ class MobileTokens
         return $code;
     }
 
-    /** @return Tokens|null */
+    /** @return array{user: User, tokens: Tokens}|null */
     public function exchange(string $code, string $verifier): ?array
     {
         return DB::transaction(function () use ($code, $verifier): ?array {
@@ -61,7 +61,7 @@ class MobileTokens
             $user = User::query()->whereKey($grant->user_id)->firstOrFail();
             DB::table('mobile_login_codes')->where('id', $grant->id)->delete();
 
-            return $this->issue($user);
+            return ['user' => $user, 'tokens' => $this->issue($user)];
         }, 3);
     }
 

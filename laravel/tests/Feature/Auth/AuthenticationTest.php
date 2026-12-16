@@ -4,7 +4,10 @@ use App\Enums\TeamRole;
 use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
+use App\Notifications\NewLogin;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
@@ -50,6 +53,34 @@ test('users without a role receive the subscriber role when they log in', functi
     expect($user->fresh()->getRoleNames()->all())->toBe(['Subscriber']);
 });
 
+test('a successful web login emails the user the time, source, and request details', function () {
+    Notification::fake();
+    $this->travelTo(Carbon::parse('2026-12-16 08:00:00 UTC'));
+    $user = User::factory()->create();
+
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.42'])
+        ->withHeader('User-Agent', 'Mozilla/5.0 (Windows NT 10.0)')
+        ->post(route('login.store'), ['email' => $user->email, 'password' => 'password', 'remember' => true])
+        ->assertRedirect();
+
+    Notification::assertSentTo($user, NewLogin::class, function (NewLogin $notification, array $channels) use ($user) {
+        $message = $notification->toMail($user);
+
+        return $channels === ['mail']
+            && $message->subject === 'Login baru ke JIMUN'
+            && $message->introLines === [
+                'Waktu login: 16-12-2026 15:00:00 WIB',
+                'Sumber: Web',
+                'Metode: Kata sandi',
+                'Perangkat: Windows',
+                'Alamat IP: 203.0.113.42',
+                'ID referensi: '.$notification->reference,
+                'Jika Anda tidak mengenali aktivitas ini, segera tinjau keamanan akun Anda.',
+            ]
+            && strlen($notification->reference) === 26;
+    });
+});
+
 test('passkey login response redirects to the current team dashboard', function () {
     $user = User::factory()->create();
 
@@ -88,6 +119,7 @@ test('users with two factor enabled are redirected to two factor challenge', fun
 });
 
 test('users can not authenticate with invalid password', function () {
+    Notification::fake();
     $user = User::factory()->create();
 
     $this->post(route('login.store'), [
@@ -97,6 +129,7 @@ test('users can not authenticate with invalid password', function () {
 
     $this->assertGuest();
     expect($user->getRoleNames()->all())->toBe([]);
+    Notification::assertNothingSent();
 });
 
 test('users can logout', function () {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\Auth\MobileTokens;
+use App\Actions\Auth\SendLoginNotification;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,18 +13,20 @@ class MobileTokenController extends Controller
 {
     public function __construct(private MobileTokens $tokens) {}
 
-    public function exchange(Request $request): JsonResponse
+    public function exchange(Request $request, SendLoginNotification $notification): JsonResponse
     {
         $input = $request->validate([
             'code' => ['required', 'string', 'regex:/\A[A-Za-z0-9]{64}\z/'],
             'code_verifier' => ['required', 'string', 'regex:/\A[A-Za-z0-9._~-]{43,128}\z/'],
         ]);
 
-        $tokens = $this->tokens->exchange($input['code'], $input['code_verifier']);
+        $login = $this->tokens->exchange($input['code'], $input['code_verifier']);
 
-        abort_if($tokens === null, 401, 'The login code is invalid or expired.');
+        abort_if($login === null, 401, 'The login code is invalid or expired.');
 
-        return response()->json($tokens)->header('Cache-Control', 'no-store');
+        $notification->send($login['user'], $request, 'Aplikasi JIMUN', 'Otorisasi melalui browser');
+
+        return response()->json($login['tokens'])->header('Cache-Control', 'no-store');
     }
 
     public function refresh(Request $request): JsonResponse

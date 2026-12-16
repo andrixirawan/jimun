@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Actions\Auth\GoogleAccounts;
 use App\Actions\Auth\GoogleIdTokens;
 use App\Actions\Auth\MobileTokens;
+use App\Actions\Auth\SendLoginNotification;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -20,6 +21,8 @@ use Laravel\Fortify\Features;
 
 class MobileGoogleController extends Controller
 {
+    public function __construct(private SendLoginNotification $notification) {}
+
     public function challenge(): JsonResponse
     {
         $clientId = $this->clientId();
@@ -56,7 +59,10 @@ class MobileGoogleController extends Controller
             return $this->response(['two_factor_token' => $ticket]);
         }
 
-        return $this->response($tokens->issue($user));
+        $issued = $tokens->issue($user);
+        $this->notification->send($user, $request, 'Aplikasi JIMUN', 'Google');
+
+        return $this->response($issued);
     }
 
     public function twoFactor(Request $request, TwoFactorAuthenticationProvider $provider, MobileTokens $tokens): JsonResponse
@@ -72,12 +78,12 @@ class MobileGoogleController extends Controller
         abort_unless(is_array($attempt) && Features::enabled(Features::twoFactorAuthentication()), 401, 'Verifikasi sudah berakhir. Pilih akun Google lagi.');
 
         $limit = 'auth:mobile:google:2fa:user:'.$attempt['user_id'];
-        $response = Cache::lock($limit.':lock', 15)->get(function () use ($attempt, $limit, $key, $input, $provider, $tokens): JsonResponse {
+        $login = Cache::lock($limit.':lock', 15)->get(function () use ($attempt, $limit, $key, $input, $provider, $tokens): array {
             abort_unless(Cache::has($key), 401, 'Verifikasi sudah berakhir. Pilih akun Google lagi.');
             abort_if(RateLimiter::tooManyAttempts($limit, 5), 429);
             RateLimiter::hit($limit);
 
-            $response = DB::transaction(function () use ($attempt, $key, $input, $provider, $tokens): JsonResponse {
+            $login = DB::transaction(function () use ($attempt, $key, $input, $provider, $tokens): array {
                 $user = User::whereKey($attempt['user_id'])->lockForUpdate()->first();
                 abort_unless($user && $user->google_id === $attempt['google_id'] && $user->hasEnabledTwoFactorAuthentication(), 401, 'Verifikasi sudah berakhir. Pilih akun Google lagi.');
 
@@ -97,17 +103,18 @@ class MobileGoogleController extends Controller
                 Cache::forget($key);
                 ValidTwoFactorAuthenticationCodeProvided::dispatch($user);
 
-                return $this->response($issued);
+                return ['user' => $user, 'tokens' => $issued];
             }, 3);
 
             RateLimiter::clear($limit);
 
-            return $response;
+            return $login;
         });
 
-        abort_unless($response instanceof JsonResponse, 409, 'Verifikasi sedang diproses. Coba lagi.');
+        abort_unless(is_array($login), 409, 'Verifikasi sedang diproses. Coba lagi.');
+        $this->notification->send($login['user'], $request, 'Aplikasi JIMUN', 'Google dan verifikasi dua langkah');
 
-        return $response;
+        return $this->response($login['tokens']);
     }
 
     private function clientId(): string
