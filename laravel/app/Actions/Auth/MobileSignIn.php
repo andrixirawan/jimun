@@ -50,15 +50,25 @@ class MobileSignIn
         $attempt = Cache::get($key);
         abort_unless(is_array($attempt) && Features::enabled(Features::twoFactorAuthentication()), 401, 'Verifikasi sudah berakhir. Silakan masuk kembali.');
 
-        $limit = 'auth:mobile:google:2fa:user:'.$attempt['user_id'];
-        $login = Cache::lock($limit.':lock', 15)->get(function () use ($attempt, $limit, $key, $input, $provider): array {
+        $userId = $attempt['user_id'] ?? null;
+        $passwordFingerprint = $attempt['password_fingerprint'] ?? null;
+        $googleId = $attempt['google_id'] ?? null;
+        abort_unless(is_int($userId) && (is_string($passwordFingerprint) || is_string($googleId)), 401, 'Verifikasi sudah berakhir. Silakan masuk kembali.');
+
+        $limit = 'auth:mobile:google:2fa:user:'.$userId;
+        $login = Cache::lock($limit.':lock', 15)->get(function () use ($userId, $passwordFingerprint, $googleId, $limit, $key, $input, $provider): array {
             abort_unless(Cache::has($key), 401, 'Verifikasi sudah berakhir. Silakan masuk kembali.');
             abort_if(RateLimiter::tooManyAttempts($limit, 5), 429);
             RateLimiter::hit($limit);
 
-            $login = DB::transaction(function () use ($attempt, $key, $input, $provider): array {
-                $user = User::whereKey($attempt['user_id'])->lockForUpdate()->first();
-                abort_unless($user && $this->matchesCredential($user, $attempt) && $user->hasEnabledTwoFactorAuthentication(), 401, 'Verifikasi sudah berakhir. Silakan masuk kembali.');
+            $login = DB::transaction(function () use ($userId, $passwordFingerprint, $googleId, $key, $input, $provider): array {
+                $user = User::whereKey($userId)->lockForUpdate()->first();
+                abort_unless($user && $user->hasEnabledTwoFactorAuthentication(), 401, 'Verifikasi sudah berakhir. Silakan masuk kembali.');
+
+                $matchesCredential = is_string($passwordFingerprint)
+                    ? hash_equals($passwordFingerprint, hash('sha256', $user->password))
+                    : $user->google_id === $googleId;
+                abort_unless($matchesCredential, 401, 'Verifikasi sudah berakhir. Silakan masuk kembali.');
 
                 if (isset($input['recovery_code'])) {
                     $code = $input['recovery_code'];
@@ -85,18 +95,10 @@ class MobileSignIn
         });
 
         abort_unless(is_array($login), 409, 'Verifikasi sedang diproses. Coba lagi.');
-        $method = isset($attempt['password_fingerprint']) ? 'Email' : 'Google';
+        $method = is_string($passwordFingerprint) ? 'Email' : 'Google';
         $this->notification->send($login['user'], $request, 'Aplikasi JIMUN', $method.' dan verifikasi dua langkah');
 
         return $this->response($login['tokens']);
-    }
-
-    /** @param array{user_id: int, google_id?: string, password_fingerprint?: string} $attempt */
-    private function matchesCredential(User $user, array $attempt): bool
-    {
-        return isset($attempt['password_fingerprint'])
-            ? hash_equals($attempt['password_fingerprint'], hash('sha256', $user->password))
-            : isset($attempt['google_id']) && $user->google_id === $attempt['google_id'];
     }
 
     private function ticketKey(string $ticket): string
