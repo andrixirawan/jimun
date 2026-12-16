@@ -37,7 +37,7 @@ Di Android, **Masuk dengan Google** menampilkan pemilih akun dari Google Play Se
 2. Di proyek Google Cloud yang sama, daftarkan OAuth client bertipe **Android** untuk package `cloud.shendro.jimun` dengan SHA-1 dari sertifikat yang menandatangani build. Daftarkan sidik jari debug dan sidik jari Play App Signing sesuai distribusi.
 3. Buat ulang build Android menggunakan `pnpm android` untuk pengujian lokal atau gunakan APK di bawah. Uji dengan akun Google pada perangkat atau emulator yang memiliki Google Play Services. Expo Go tidak memuat modul native untuk pemilih akun.
 
-**Masuk atau daftar di browser** membuka Laravel untuk masuk dengan email, kata sandi, atau passkey dan untuk mendaftar. Pilih **Continue** dan **Open JIMUN Expo** untuk kembali ke aplikasi. Tombol **Lupa kata sandi** membuka halaman pemulihan Laravel. Di iOS, masuk memakai pilihan browser.
+**Masuk di browser** membuka Laravel untuk masuk dengan email, kata sandi, atau passkey. Dari layar **Daftar**, pilih **Lanjutkan ke browser**, lalu **Daftar** di halaman Laravel. Pilih **Continue** dan **Open JIMUN Expo** untuk kembali ke aplikasi. Tombol **Lupa kata sandi?** membuka halaman pemulihan Laravel. Di iOS, masuk memakai pilihan browser.
 
 Laravel mengirim tautan reset dan verifikasi melalui mail server. Untuk production, isi SMTP di cPanel. Setel `EXPO_PUBLIC_LARAVEL_URL` di `.env.local` untuk memakai backend lain. Emulator Android memakai `http://10.0.2.2:8000` secara default. Untuk perangkat fisik, gunakan URL HTTPS yang dapat dijangkau.
 
@@ -48,12 +48,15 @@ Pastikan `JAVA_HOME` dan `ANDROID_HOME` menunjuk ke JDK dan Android SDK, lalu ja
 Untuk push Android, letakkan `google-services.json` untuk package `cloud.shendro.jimun` di direktori ini. Laravel cPanel memakai `QUEUE_CONNECTION=sync` dan `FCM_CREDENTIALS` berisi path absolut ke JSON service account dari proyek Firebase yang sama. Push perubahan nama berjalan setelah respons Laravel tanpa cron atau queue worker.
 
 ```bash
-pnpm android:apk
+pnpm install --frozen-lockfile
+pnpm exec expo prebuild --platform android --no-install
+cd android
+NODE_ENV=production ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --console=plain
 ```
 
-Hasilnya ada di `android/app/build/outputs/apk/release/app-release.apk`. APK memakai `arm64-v8a`, memuat bundle JavaScript, dan memakai debug key bawaan Gradle untuk pengujian lokal.
+Hasilnya ada di `android/app/build/outputs/apk/release/app-release.apk`, relatif terhadap `jimun-expo/`. APK memakai `arm64-v8a`, memuat bundle JavaScript, dan memakai debug key bawaan Gradle untuk pengujian lokal. Untuk menjalankan prebuild dan Gradle sekaligus, gunakan `pnpm android:apk` dari `jimun-expo/`.
 
-Setelah memasang APK, masuk dan buka **Akun → Notifikasi push → Kirim tes notifikasi**. Layar menampilkan hasil registrasi token dan apakah tes diterima perangkat.
+Setelah memasang APK, masuk dan buka **Profil → Notifikasi push → Kirim tes notifikasi**. Layar menampilkan hasil registrasi token dan apakah tes diterima perangkat.
 
 ## GitHub Actions checks
 

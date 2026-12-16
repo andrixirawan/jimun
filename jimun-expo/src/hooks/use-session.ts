@@ -9,7 +9,7 @@ const loginKey = ['auth', 'login'];
 const profileKey = ['auth', 'profile'];
 
 export function useCurrentUser() {
-  const signingOut = useIsMutating({ mutationKey: logoutKey }) > 0;
+  const signingOut = useSigningOut();
 
   return useQuery({
     queryKey: userKey,
@@ -49,15 +49,8 @@ export function useUpdateName() {
   });
 }
 
-export function useSessionOperation() {
-  const signingIn = useIsMutating({ mutationKey: loginKey });
-  const signingOut = useIsMutating({ mutationKey: logoutKey });
-  const updatingProfile = useIsMutating({ mutationKey: profileKey });
-
-  if (signingIn) return 'Sedang masuk…';
-  if (signingOut) return 'Sedang keluar…';
-  if (updatingProfile) return 'Menyimpan nama…';
-  return undefined;
+export function useSigningOut() {
+  return useIsMutating({ mutationKey: logoutKey }) > 0;
 }
 
 export function useSignOut() {

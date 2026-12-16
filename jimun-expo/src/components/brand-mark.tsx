@@ -1,17 +1,20 @@
 import { Image } from 'expo-image';
-import { StyleSheet, View } from 'react-native';
-
-import { Brand } from '@/constants/theme';
+import { View } from 'react-native';
 
 export function BrandMark({ size = 36 }: { size?: number }) {
   return (
-    <View accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.tile, { width: size, height: size, borderRadius: size * 0.27 }]}>
-      <Image accessible={false} source={require('../../assets/images/jimun-mark.png')} style={styles.image} contentFit="contain" />
+    <View
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      className="items-center justify-center bg-selection"
+      style={{ width: size, height: size, borderRadius: size * 0.31, borderCurve: 'continuous' }}
+    >
+      <Image
+        accessible={false}
+        source={require('../../assets/images/jimun-mark.png')}
+        style={{ width: '90%', height: '90%' }}
+        contentFit="contain"
+      />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  tile: { backgroundColor: Brand.mist, alignItems: 'center', justifyContent: 'center' },
-  image: { width: '88%', height: '88%' },
-});

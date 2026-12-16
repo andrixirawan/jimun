@@ -1,62 +1,26 @@
-import { Tabs } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
-import { StyleSheet, View } from 'react-native';
+import { Drawer } from 'expo-router/drawer';
+import { useWindowDimensions } from 'react-native';
 
-import { BrandMark } from '@/components/brand-mark';
-import { ThemedText } from '@/components/themed-text';
+import { NavigationDrawer } from '@/components/navigation-drawer';
 import { useTheme } from '@/hooks/use-theme';
 
-export const unstable_settings = { initialRouteName: 'home' };
+export const unstable_settings = { initialRouteName: '(tabs)' };
 
-export default function AppTabs() {
+export default function AppDrawer() {
   const theme = useTheme();
+  const { width } = useWindowDimensions();
 
   return (
-    <Tabs
+    <Drawer
+      drawerContent={(props) => <NavigationDrawer {...props} />}
       screenOptions={{
-        headerStyle: { backgroundColor: theme.background },
-        headerTintColor: theme.text,
-        headerShadowVisible: false,
-        headerTitleAlign: 'left',
-        headerTitleStyle: styles.heading,
-        tabBarActiveTintColor: theme.accent,
-        tabBarInactiveTintColor: theme.textSecondary,
-        tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.outline },
-        tabBarLabelStyle: styles.tabLabel,
-        tabBarHideOnKeyboard: true,
+        headerShown: false,
+        drawerType: 'front',
+        drawerStyle: { width: Math.min(width * 0.84, 328), backgroundColor: theme.surface },
+        overlayColor: 'rgba(23, 17, 45, 0.48)',
       }}
     >
-      <Tabs.Screen
-        name="home"
-        options={{
-          title: 'Beranda',
-          headerTitle: () => (
-            <View style={styles.brand} accessibilityRole="header">
-              <BrandMark size={34} />
-              <ThemedText style={styles.wordmark}>JIMUN</ThemedText>
-            </View>
-          ),
-          tabBarIcon: ({ color, focused }) => (
-            <SymbolView name={{ ios: focused ? 'house.fill' : 'house', android: 'home', web: 'home' }} size={23} tintColor={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="account"
-        options={{
-          title: 'Akun',
-          tabBarIcon: ({ color, focused }) => (
-            <SymbolView name={{ ios: focused ? 'person.crop.circle.fill' : 'person.crop.circle', android: 'account_circle', web: 'account_circle' }} size={23} tintColor={color} />
-          ),
-        }}
-      />
-    </Tabs>
+      <Drawer.Screen name="(tabs)" />
+    </Drawer>
   );
 }
-
-const styles = StyleSheet.create({
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  wordmark: { fontSize: 20, fontWeight: '800', letterSpacing: 1.8 },
-  heading: { fontSize: 21, fontWeight: '700' },
-  tabLabel: { fontSize: 12, fontWeight: '600' },
-});

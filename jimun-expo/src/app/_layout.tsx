@@ -1,15 +1,18 @@
+import '@/global.css';
+
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState, Platform, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { LoadingOverlay } from '@/components/loading-overlay';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { usePushNotifications } from '@/hooks/use-push-notifications';
-import { useCurrentUser, useSessionOperation } from '@/hooks/use-session';
+import { useCurrentUser, useSigningOut } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
+import { restoreAppearance } from '@/lib/appearance';
 import { useSessionStore } from '@/lib/auth';
 import { PushNotificationsContext } from '@/lib/push-notifications';
 
@@ -18,17 +21,17 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 function AuthStack() {
   const session = useCurrentUser();
-  const operation = useSessionOperation();
+  const signingOut = useSigningOut();
   const theme = useTheme();
   const accessToken = useSessionStore((state) => state.accessToken);
   const signedIn = Boolean(session.data && accessToken);
   const pushNotifications = usePushNotifications(signedIn ? accessToken : null);
-  const starting = !operation && session.isPending && session.isFetching && Platform.OS !== 'web';
-  const busyLabel = starting ? 'Memeriksa sesi…' : operation;
+  const starting = !signingOut && session.isPending && session.isFetching && Platform.OS !== 'web';
+  const busyLabel = starting ? 'Memeriksa sesi…' : signingOut ? 'Sedang keluar…' : undefined;
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }} onLayout={() => SplashScreen.hide()}>
-      <StatusBar style={starting ? 'dark' : 'auto'} />
+      <StatusBar style={theme.dark ? 'light' : 'dark'} />
       <View
         style={{ flex: 1 }}
         importantForAccessibility={busyLabel ? 'no-hide-descendants' : 'auto'}
@@ -38,15 +41,18 @@ function AuthStack() {
           <Stack screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: theme.background },
-            headerStyle: { backgroundColor: theme.background },
+            headerStyle: { backgroundColor: theme.surface },
             headerTintColor: theme.text,
             headerShadowVisible: false,
           }}>
             <Stack.Protected guard={!signedIn}>
               <Stack.Screen name="index" />
+              <Stack.Screen name="register" />
             </Stack.Protected>
             <Stack.Protected guard={signedIn}>
               <Stack.Screen name="(app)" />
+              <Stack.Screen name="notifications" options={{ title: 'Notifikasi', headerShown: true }} />
+              <Stack.Screen name="preferences" options={{ title: 'Pengaturan', headerShown: true }} />
               <Stack.Screen name="edit-name" options={{ title: 'Edit nama', headerShown: true }} />
             </Stack.Protected>
           </Stack>
@@ -58,9 +64,12 @@ function AuthStack() {
 }
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
   const palette = useTheme();
-  const baseTheme = colorScheme === 'dark' ? DarkTheme : DefaultTheme;
+  const baseTheme = palette.dark ? DarkTheme : DefaultTheme;
+
+  useEffect(() => {
+    void restoreAppearance();
+  }, []);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
@@ -84,7 +93,9 @@ export default function RootLayout() {
           border: palette.outline,
         },
       }}>
-        <AuthStack />
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <AuthStack />
+        </GestureHandlerRootView>
       </ThemeProvider>
     </QueryClientProvider>
   );

@@ -1,66 +1,83 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { isAxiosError } from 'axios';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
+import { Controller, useForm } from 'react-hook-form';
+import { Keyboard, KeyboardAvoidingView } from 'react-native';
+import { z } from 'zod';
 
-import { AccountButton, AccountError } from '@/components/account-page';
+import { AccountButton } from '@/components/account-page';
 import { ScreenContent } from '@/components/screen-content';
-import { ThemedText } from '@/components/themed-text';
+import { FormField } from '@/components/ui/form-field';
 import { useCurrentUser, useUpdateName } from '@/hooks/use-session';
-import { useTheme } from '@/hooks/use-theme';
 import { authError } from '@/lib/api';
 
+const profile = z.object({
+  name: z.string().trim().min(1, 'Nama lengkap wajib diisi.')
+    .refine((name) => Array.from(name).length <= 255, 'Nama maksimal 255 karakter.'),
+});
+
 export default function EditNameScreen() {
-  const theme = useTheme();
   const { data: user } = useCurrentUser();
-  const update = useUpdateName();
-  const [draft, setDraft] = useState<string>();
   if (!user) return null;
 
-  const name = draft ?? user.name;
-  const trimmedName = name.trim();
-  const isTooLong = Array.from(trimmedName).length > 255;
-  const canSave = Boolean(trimmedName) && !isTooLong && trimmedName !== user.name && !update.isPending;
-  const message = isAxiosError<{ errors?: { name?: string[] } }>(update.error)
-    ? update.error.response?.data?.errors?.name?.[0]
-    : undefined;
+  return <EditNameForm key={user.id} name={user.name} />;
+}
 
-  function save() {
-    if (!canSave) return;
+function EditNameForm({ name }: { name: string }) {
+  const update = useUpdateName();
+  const { control, formState, handleSubmit, setError, clearErrors } = useForm({
+    resolver: zodResolver(profile),
+    defaultValues: { name },
+  });
+
+  const submit = handleSubmit(({ name: nextName }) => {
+    if (update.isPending || nextName === name) return;
     Keyboard.dismiss();
-    update.mutate(trimmedName, { onSuccess: () => router.dismissTo('/account') });
-  }
+    update.mutate(nextName, {
+      onSuccess: () => router.dismissTo('/account'),
+      onError: (error) => {
+        const message = isAxiosError<{ errors?: { name?: string[] } }>(error)
+          ? error.response?.data?.errors?.name?.[0]
+          : undefined;
+        setError('name', { type: 'server', message: message ?? authError(error, 'Nama belum bisa disimpan. Coba lagi.') });
+      },
+    });
+  });
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
+    <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} className="flex-1">
       <ScreenContent standalone>
-        <View style={styles.field}>
-          <ThemedText type="smallBold">Nama lengkap</ThemedText>
-          <TextInput
-            accessibilityLabel="Nama lengkap"
-            autoCapitalize="words"
-            autoComplete="name"
-            editable={!update.isPending}
-            onChangeText={(text) => {
-              setDraft(text);
-              if (update.isError) update.reset();
-            }}
-            onSubmitEditing={save}
-            returnKeyType="done"
-            style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.outline, color: theme.text }]}
-            value={name}
-          />
-        </View>
-        {isTooLong && <AccountError message="Nama maksimal 255 karakter." />}
-        {update.isError && <AccountError message={message ?? authError(update.error, 'Nama belum bisa disimpan. Coba lagi.')} />}
-        <AccountButton label="Simpan perubahan" variant="primary" disabled={!canSave} onPress={save} />
+        <Controller
+          control={control}
+          name="name"
+          render={({ field, fieldState }) => (
+            <FormField
+              ref={field.ref}
+              label="Nama lengkap"
+              icon={{ ios: 'person', android: 'person', web: 'person' }}
+              autoCapitalize="words"
+              autoComplete="name"
+              editable={!update.isPending}
+              onBlur={field.onBlur}
+              onChangeText={(text) => {
+                field.onChange(text);
+                if (fieldState.error?.type === 'server') clearErrors('name');
+              }}
+              onSubmitEditing={() => void submit()}
+              returnKeyType="done"
+              value={field.value}
+              error={fieldState.error?.message}
+            />
+          )}
+        />
+        <AccountButton
+          label="Simpan perubahan"
+          variant="primary"
+          busy={update.isPending}
+          disabled={!formState.isDirty}
+          onPress={() => void submit()}
+        />
       </ScreenContent>
     </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  field: { gap: 8 },
-  input: { minHeight: 52, fontSize: 16, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12 },
-});

@@ -1,34 +1,49 @@
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { PropsWithChildren } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandMark } from '@/components/brand-mark';
-import { ThemedText } from '@/components/themed-text';
+import { IconButton, TapTarget } from '@/components/ui/tap-target';
 import { useTheme } from '@/hooks/use-theme';
 
-export function AccountPage({ title, description, children }: PropsWithChildren<{ title: string; description?: string }>) {
-  const theme = useTheme();
+export function AccountPage({ title, description, onBack, children }: PropsWithChildren<{
+  title: string;
+  description?: string;
+  onBack?: () => void;
+}>) {
   const insets = useSafeAreaInsets();
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.background }} behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView className="flex-1 bg-surface" behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined}>
+      <View
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        className="absolute -top-32 -right-36 h-80 w-[530px] -rotate-12 rounded-[160px] bg-selection opacity-55"
+      />
       <ScrollView
         contentInsetAdjustmentBehavior="never"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 22, paddingBottom: insets.bottom + 28 }]}
+        contentContainerClassName="grow items-center px-6"
+        contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 28 }}
       >
-        <View style={styles.shell}>
-          <View style={styles.brand}>
-            <BrandMark size={48} />
-            <ThemedText type="smallBold" style={styles.wordmark}>JIMUN</ThemedText>
+        <View className="w-full max-w-[420px] flex-1 justify-center gap-7">
+          {onBack && (
+            <View className="absolute top-0 left-0 z-10">
+              <IconButton label="Kembali" icon={{ ios: 'arrow.left', android: 'arrow_back', web: 'arrow_back' }} onPress={onBack} />
+            </View>
+          )}
+          <View className="items-center pt-13 pb-2">
+            <BrandMark size={80} />
           </View>
-          <View style={styles.intro}>
-            <ThemedText accessibilityRole="header" style={styles.title}>{title}</ThemedText>
-            {description && <ThemedText themeColor="textSecondary" style={styles.description}>{description}</ThemedText>}
+          <View className="gap-2">
+            <Text accessibilityRole="header" className="text-[34px] leading-10 font-bold tracking-tight text-ink">{title}</Text>
+            {description && <Text className="text-base leading-6 text-muted">{description}</Text>}
           </View>
-          <View style={styles.actions}>{children}</View>
+          <View className="gap-3">{children}</View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -46,64 +61,31 @@ type AccountButtonProps = {
 
 export function AccountButton({ label, onPress, disabled, busy, variant = 'secondary', icon }: AccountButtonProps) {
   const theme = useTheme();
-  const google = variant === 'google';
   const primary = variant === 'primary';
   const text = variant === 'text';
-  const foreground = primary ? theme.onAccent : google ? '#1F1F1F' : text ? theme.accent : theme.text;
-  const background = primary ? theme.accent : google ? '#FFFFFF' : theme.surface;
+  const foreground = primary ? '#ffffff' : text ? theme.accent : theme.text;
 
   return (
-    <Pressable
-      accessibilityRole="button"
+    <TapTarget
       accessibilityLabel={label}
-      accessibilityState={{ busy, disabled: disabled || busy }}
+      accessibilityState={{ busy, disabled: Boolean(disabled || busy) }}
       disabled={disabled || busy}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        !text && { backgroundColor: background, borderColor: google ? '#747775' : primary ? background : theme.outline },
-        text && styles.textButton,
-        { opacity: disabled || busy ? 0.64 : pressed ? 0.78 : 1 },
-      ]}
+      className={`min-h-12 flex-row items-center justify-center gap-2.5 overflow-hidden rounded-[14px] px-4 py-3 active:opacity-80 disabled:opacity-55 ${primary || text ? '' : 'border border-line bg-surface'}`}
     >
-      {busy ? <ActivityIndicator size="small" color={foreground} /> : google ? (
-        <Image accessible={false} source={require('../../assets/images/google-g.png')} style={styles.googleMark} contentFit="contain" />
-      ) : icon && <SymbolView name={icon} size={18} tintColor={foreground} />}
-      <Text style={[styles.buttonLabel, { color: foreground }]}>{label}</Text>
-    </Pressable>
+      {primary && <LinearGradient colors={theme.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
+      {busy ? <ActivityIndicator size="small" color={foreground} /> : variant === 'google' ? (
+        <Image accessible={false} source={require('../../assets/images/google-g.png')} style={{ width: 19, height: 19 }} contentFit="contain" />
+      ) : icon && <SymbolView name={icon} size={19} tintColor={foreground} />}
+      <Text className={`shrink text-center text-[15px] font-semibold ${primary ? 'text-white' : text ? 'text-accent' : 'text-ink'}`}>{label}</Text>
+    </TapTarget>
   );
 }
 
 export function AccountError({ message }: { message: string }) {
-  const theme = useTheme();
-
   return (
-    <View style={[styles.notice, { backgroundColor: theme.errorSurface }]}>
-      <ThemedText
-        accessibilityRole="alert"
-        accessibilityLiveRegion="polite"
-        selectable
-        type="small"
-        style={{ color: theme.errorText }}
-      >
-        {message}
-      </ThemedText>
-    </View>
+    <Text accessibilityRole="alert" accessibilityLiveRegion="polite" className="overflow-hidden rounded-xl bg-danger-bg px-3 py-2 text-sm leading-5 text-danger">
+      {message}
+    </Text>
   );
 }
-
-const styles = StyleSheet.create({
-  scroll: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 28 },
-  shell: { alignSelf: 'center', gap: 32, maxWidth: 430, width: '100%' },
-  brand: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 12 },
-  wordmark: { fontSize: 19, letterSpacing: 2.5, fontWeight: '800' },
-  intro: { gap: 12 },
-  title: { fontSize: 46, lineHeight: 53, fontWeight: '800', letterSpacing: -1.8 },
-  description: { fontSize: 16, lineHeight: 24, maxWidth: 320 },
-  actions: { gap: 12 },
-  button: { minHeight: 52, borderWidth: 1, borderRadius: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10 },
-  textButton: { borderWidth: 0 },
-  buttonLabel: { fontSize: 15, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
-  googleMark: { width: 18, height: 18 },
-  notice: { padding: 12, borderRadius: 12 },
-});

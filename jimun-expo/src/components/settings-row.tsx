@@ -1,43 +1,35 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
+import { TapTarget } from '@/components/ui/tap-target';
 import { useTheme } from '@/hooks/use-theme';
 
-export function SettingsRow({ label, detail, icon, onPress, disabled, danger }: {
+export function SettingsRow({ label, detail, icon, onPress, disabled, danger, divider }: {
   label: string;
   detail?: string;
   icon: SymbolViewProps['name'];
   onPress: () => void;
   disabled?: boolean;
   danger?: boolean;
+  divider?: boolean;
 }) {
   const theme = useTheme();
 
   return (
-    <Pressable
-      accessibilityRole="button"
+    <TapTarget
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.row,
-        { borderColor: theme.outline },
-        pressed && { backgroundColor: theme.backgroundElement },
-      ]}
+      className={`min-h-13 flex-row items-center gap-3.5 bg-surface px-4 py-2.5 active:bg-selection disabled:opacity-55 ${divider ? 'border-t border-line' : ''}`}
     >
       <SymbolView name={icon} size={21} tintColor={danger ? theme.errorText : theme.accent} />
-      <View style={styles.label}>
-        <ThemedText themeColor={danger ? 'errorText' : 'text'} style={styles.title}>{label}</ThemedText>
-        {detail && <ThemedText type="small" themeColor="textSecondary">{detail}</ThemedText>}
+      <View className="flex-1 gap-0.5">
+        <Text className={`text-[15px] font-semibold ${danger ? 'text-danger' : 'text-ink'}`}>{label}</Text>
+        {detail && <Text className="text-sm leading-5 text-muted">{detail}</Text>}
       </View>
-      {!danger && <SymbolView name={{ ios: 'chevron.forward', android: 'chevron_right', web: 'chevron_right' }} size={19} tintColor={theme.textSecondary} />}
-    </Pressable>
+      {!danger && (
+        <SymbolView name={{ ios: 'chevron.forward', android: 'chevron_right', web: 'chevron_right' }} size={17} tintColor={theme.textSecondary} />
+      )}
+    </TapTarget>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { minHeight: 60, paddingHorizontal: 4, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 15 },
-  label: { flex: 1 },
-  title: { fontWeight: '600' },
-});

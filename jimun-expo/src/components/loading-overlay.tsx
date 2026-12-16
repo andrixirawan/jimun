@@ -1,32 +1,21 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { BrandMark } from '@/components/brand-mark';
-import { ThemedText } from '@/components/themed-text';
-import { Brand } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 
 export function LoadingOverlay({ label, startup = false }: { label: string; startup?: boolean }) {
-  const theme = useTheme();
-
   return (
     <View
       accessibilityViewIsModal
       onStartShouldSetResponder={() => true}
-      style={[styles.overlay, { backgroundColor: startup ? Brand.mist : '#170C2C88' }]}
+      className={`absolute inset-0 z-10 items-center justify-center p-6 ${startup ? 'bg-surface' : 'bg-[#171128]/60'}`}
     >
-      <View style={[styles.content, !startup && { backgroundColor: theme.surface }]}>
-        {startup && <BrandMark size={108} />}
-        <ActivityIndicator color={startup ? Brand.violet : theme.accent} />
-        <ThemedText accessibilityRole="progressbar" accessibilityLiveRegion="polite" type="smallBold" style={startup && styles.startupLabel}>
+      <View className="items-center gap-4 rounded-[22px] bg-surface px-7 py-5">
+        {startup && <BrandMark size={94} />}
+        <ActivityIndicator colorClassName="accent-accent" />
+        <Text accessibilityRole="progressbar" accessibilityLiveRegion="polite" className="text-sm font-semibold text-ink">
           {label}
-        </ThemedText>
+        </Text>
       </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  overlay: { ...StyleSheet.absoluteFill, zIndex: 10, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  content: { alignItems: 'center', gap: 14, borderRadius: 16, paddingHorizontal: 26, paddingVertical: 20 },
-  startupLabel: { color: Brand.ink },
-});

@@ -1,9 +1,42 @@
+@import 'tailwindcss';
+@import 'uniwind';
+
+@theme static {
+  --color-brand-start: #7744ed;
+  --color-brand-end: #522bd7;
+}
+
+@layer theme {
+  :root {
+    @variant light {
+      --color-canvas: #f2f0fc;
+      --color-surface: #fbfaff;
+      --color-ink: #1d1930;
+      --color-muted: #625a77;
+      --color-line: #ded8ee;
+      --color-accent: #572cda;
+      --color-selection: #e9dfff;
+      --color-danger: #ab2647;
+      --color-danger-bg: #fce8ef;
+    }
+
+    @variant dark {
+      --color-canvas: #171328;
+      --color-surface: #201a35;
+      --color-ink: #faf6ff;
+      --color-muted: #c0b5d3;
+      --color-line: #3e3455;
+      --color-accent: #cab4ff;
+      --color-selection: #392859;
+      --color-danger: #ffb2c6;
+      --color-danger-bg: #482337;
+    }
+  }
+}
+
 :root {
-  --font-display:
-    Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
-    Segoe UI Symbol, Noto Color Emoji;
-  --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
-  --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
-  --font-serif: Georgia, 'Times New Roman', serif;
+  --font-display: system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
+  --font-rounded: ui-rounded, system-ui, sans-serif;
+  --font-serif: Georgia, serif;
 }
