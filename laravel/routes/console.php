@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\SendHourlyMobileBroadcast;
 use App\Models\TeamInvitation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
@@ -17,3 +18,9 @@ Schedule::call(function () {
     DB::table('mobile_login_codes')->where('expires_at', '<=', now())->delete();
     DB::table('mobile_auth_sessions')->where('expires_at', '<=', now())->delete();
 })->hourly()->description('Delete expired mobile login codes and sessions');
+
+Schedule::command(SendHourlyMobileBroadcast::class)
+    ->hourly()
+    ->timezone(SendHourlyMobileBroadcast::TIMEZONE)
+    ->withoutOverlapping(60)
+    ->appendOutputTo(storage_path('logs/mobile-broadcast.log'));

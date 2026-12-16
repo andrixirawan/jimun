@@ -4,7 +4,9 @@ use App\Actions\Auth\MobileTokens;
 use App\Actions\Notifications\FirebaseMessaging;
 use App\Jobs\SendMobilePushNotification;
 use App\Models\User;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +30,53 @@ function fakeFirebaseAccess(): string
 
     return 'https://fcm.googleapis.com/v1/projects/jimun-test/messages:send';
 }
+
+test('the mobile broadcast is due at the start of all 24 WIB hours', function () {
+    $schedule = collect(app(Schedule::class)->events())
+        ->sole(fn ($event) => str_contains($event->command ?? '', 'mobile:broadcast-hourly'));
+
+    foreach (range(0, 23) as $hour) {
+        $this->travelTo(Carbon::create(2026, 12, 16, $hour, 0, 0, 'Asia/Jakarta'));
+        expect($schedule->isDue(app()))->toBeTrue();
+
+        $this->travel(1)->minute();
+        expect($schedule->isDue(app()))->toBeFalse();
+    }
+});
+
+test('the hourly broadcast targets active registered devices and continues after a Firebase error', function () {
+    $this->travelTo(Carbon::parse('2026-12-16 06:00:00 UTC'));
+    config(['queue.default' => 'database']);
+    $url = fakeFirebaseAccess();
+    Http::fake([$url => fn (Request $request) => $request['message']['token'] === 'failing-device'
+        ? Http::response([], 503)
+        : Http::response(['name' => 'projects/jimun-test/messages/broadcast'])]);
+
+    $tokens = app(MobileTokens::class);
+    $user = User::factory()->create();
+    foreach (['failing-device', 'active-device', 'expired-device'] as $token) {
+        $session = $tokens->issue($user);
+        $this->withToken($session['access_token'])
+            ->putJson('/api/v1/mobile/push-token', ['token' => $token])->assertNoContent();
+        Auth::forgetGuards();
+    }
+    $tokens->issue(User::factory()->create());
+    DB::table('mobile_auth_sessions')->where('fcm_token', 'expired-device')
+        ->update(['expires_at' => now()->subMinute()]);
+
+    $this->artisan('mobile:broadcast-hourly')
+        ->expectsOutput('FCM_UNAVAILABLE')
+        ->expectsOutput('[2026-12-16 13:00:00 WIB] Broadcast jam 1. Devices processed: 2. FCM errors: 1.')
+        ->assertFailed();
+
+    Http::assertSentCount(2);
+    foreach (['failing-device', 'active-device'] as $token) {
+        Http::assertSent(fn (Request $request) => $request['message']['token'] === $token
+            && $request['message']['notification'] === ['title' => 'Broadcast JIMUN', 'body' => 'Broadcast jam 1']
+            && $request['message']['data']['event'] === 'broadcast.hourly');
+    }
+    $this->assertDatabaseCount('jobs', 0);
+});
 
 test('a changed name queues a push only for the mobile session that made the update', function () {
     Queue::fake([SendMobilePushNotification::class]);
