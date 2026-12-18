@@ -29,6 +29,11 @@ return [
         'credentials' => env('FCM_CREDENTIALS'),
     ],
 
+    'carilead' => [
+        'keep_alive_url' => env('CARILEAD_KEEP_ALIVE_URL'),
+        'keep_alive_secret' => env('CARILEAD_KEEP_ALIVE_SECRET'),
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

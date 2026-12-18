@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\PingCariLead;
 use App\Console\Commands\SendHourlyMobileBroadcast;
 use App\Models\TeamInvitation;
 use Illuminate\Support\Facades\DB;
@@ -24,3 +25,9 @@ Schedule::command(SendHourlyMobileBroadcast::class)
     ->timezone(SendHourlyMobileBroadcast::TIMEZONE)
     ->withoutOverlapping(60)
     ->appendOutputTo(storage_path('logs/mobile-broadcast.log'));
+
+Schedule::command(PingCariLead::class)
+    ->everySixHours()
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping(60)
+    ->appendOutputTo(storage_path('logs/carilead-keep-alive.log'));
