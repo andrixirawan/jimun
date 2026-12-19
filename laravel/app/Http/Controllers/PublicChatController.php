@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\Str;
 use Laravel\Ai\Streaming\Events\StreamEnd;
 use Laravel\Ai\Streaming\Events\TextDelta;
@@ -39,17 +40,26 @@ class PublicChatController extends Controller
         $selected = $conversation === null ? null : (clone $conversations)->where('id', $conversation)->first();
         abort_if($conversation !== null && $selected === null, 404);
 
-        return response()->view('public-chat', [
+        $headers = ['Cache-Control' => 'private, no-store'];
+        if (app()->isProduction() || ! Vite::isRunningHot()) {
+            $headers['Content-Security-Policy'] = "default-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+        }
+
+        $messages = $selected === null ? [] : $this->transcript($selected->transcript);
+
+        return response()->view('public-chat', ['chat' => [
             'conversations' => $conversations->orderByDesc('updated_at')->orderByDesc('id')
-                ->limit(self::MAX_CONVERSATIONS)->get(['id', 'title']),
-            'selected' => $selected,
-            'messages' => $selected === null ? [] : $this->transcript($selected->transcript),
+                ->limit(self::MAX_CONVERSATIONS)->get(['id', 'title'])
+                ->map(fn (object $row): array => ['id' => $row->id, 'title' => Crypt::decryptString($row->title)]),
+            'selected' => $selected?->id,
+            'messages' => array_map(fn (array $message): array => [
+                ...$message,
+                'html' => $message['role'] === 'assistant' ? self::renderMarkdown($message['content']) : null,
+            ], $messages),
             'available' => filled(config('ai.providers.openai.key')) && config('public-chat.daily_limit') > 0,
             'retentionDays' => self::RETENTION_DAYS,
-        ], headers: [
-            'Cache-Control' => 'private, no-store',
-            'Content-Security-Policy' => "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
-        ]);
+            'csrfToken' => $request->session()->token(),
+        ]], headers: $headers);
     }
 
     public function store(Request $request, ?string $conversation = null): StreamedResponse
@@ -150,6 +160,7 @@ class PublicChatController extends Controller
                 }
 
                 yield $this->event([
+                    'id' => $conversation,
                     'url' => route('public-chat.show', $conversation, absolute: false),
                     'title' => $title,
                     'html' => self::renderMarkdown($answer),

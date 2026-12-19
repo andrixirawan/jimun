@@ -141,3 +141,99 @@
         @apply bg-background text-foreground;
     }
 }
+
+.public-chat {
+    --primary: oklch(0.46 0.15 278);
+    --primary-foreground: oklch(0.99 0.005 280);
+    --sidebar: oklch(0.979 0.008 278);
+    --sidebar-border: oklch(0.925 0.014 277);
+    --secondary: oklch(0.95 0.023 278);
+    --secondary-foreground: oklch(0.26 0.035 278);
+    --chat-brand: oklch(0.93 0.043 279);
+    --chat-brand-ink: oklch(0.43 0.147 278);
+    --chat-halo: oklch(0.96 0.032 278 / 0.65);
+}
+
+.public-chat.dark {
+    --primary: oklch(0.77 0.11 278);
+    --primary-foreground: oklch(0.19 0.03 280);
+    --sidebar: oklch(0.178 0.012 278);
+    --sidebar-border: oklch(0.29 0.018 278);
+    --secondary: oklch(0.28 0.045 278);
+    --secondary-foreground: oklch(0.95 0.015 278);
+    --chat-brand: oklch(0.31 0.064 279);
+    --chat-brand-ink: oklch(0.85 0.11 278);
+    --chat-halo: oklch(0.3 0.062 278 / 0.32);
+}
+
+.chat-brand {
+    background: var(--chat-brand);
+    color: var(--chat-brand-ink);
+}
+
+.chat-welcome {
+    background-image: radial-gradient(
+        ellipse 29rem 18rem at 50% 44%,
+        var(--chat-halo),
+        transparent
+    );
+}
+
+.chat-footer {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.chat-markdown {
+    display: grid;
+    gap: 0.8rem;
+    overflow-wrap: anywhere;
+    font-size: 0.95rem;
+    line-height: 1.7;
+}
+
+.chat-markdown :is(h1, h2, h3, h4, h5, h6) {
+    font-weight: 650;
+    line-height: 1.3;
+}
+
+.chat-markdown :is(h1, h2) {
+    font-size: 1.15em;
+}
+
+.chat-markdown :is(ul, ol) {
+    padding-inline-start: 1.35rem;
+}
+
+.chat-markdown ul {
+    list-style-type: disc;
+}
+
+.chat-markdown ol {
+    list-style-type: decimal;
+}
+
+.chat-markdown li + li {
+    margin-top: 0.25rem;
+}
+
+.chat-markdown pre {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--muted);
+    padding: 0.8rem 1rem;
+    font-size: 0.875em;
+}
+
+.chat-markdown :not(pre) > code {
+    border-radius: 0.25rem;
+    background: var(--muted);
+    padding: 0.125rem 0.3rem;
+    font-size: 0.9em;
+}
+
+.chat-markdown blockquote {
+    border-inline-start: 3px solid var(--border);
+    padding-inline-start: 0.9rem;
+    color: var(--muted-foreground);
+}
