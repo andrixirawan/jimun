@@ -2,6 +2,7 @@
 
 use App\Console\Commands\PingCariLead;
 use App\Console\Commands\SendHourlyMobileBroadcast;
+use App\Http\Controllers\PublicChatController;
 use App\Models\TeamInvitation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
@@ -14,6 +15,8 @@ Schedule::call(function () {
 })->daily()->description('Delete expired team invitations');
 
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
+
+Schedule::call(PublicChatController::prune(...))->daily()->description('Delete expired public AI chats');
 
 Schedule::call(function () {
     DB::table('mobile_login_codes')->where('expires_at', '<=', now())->delete();

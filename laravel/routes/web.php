@@ -3,12 +3,21 @@
 use App\Http\Controllers\Auth\ClientLoginController;
 use App\Http\Controllers\Auth\GoogleLoginController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PublicChatController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Middleware\EnsureTeamMembership;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
+
+Route::prefix('ai-chat')->name('public-chat.')->group(function () {
+    Route::get('/', [PublicChatController::class, 'index'])->name('index');
+    Route::get('/{conversation}', [PublicChatController::class, 'index'])->whereUuid('conversation')->name('show');
+    Route::post('/{conversation?}', [PublicChatController::class, 'store'])
+        ->whereUuid('conversation')->middleware('throttle:public-chat')->name('store');
+    Route::delete('/{conversation}', [PublicChatController::class, 'destroy'])->whereUuid('conversation')->name('destroy');
+});
 
 Route::prefix('auth')->middleware('throttle:30,1')->group(function () {
     Route::get('web/login', [ClientLoginController::class, 'web'])->middleware('auth')->name('auth.web.login');
