@@ -23,7 +23,11 @@ export default function AppTabs() {
       backBehavior="history"
       screenOptions={{
         animation: reduceMotion ? 'none' : 'fade',
-        headerStyle: { backgroundColor: theme.surface },
+        headerStyle: {
+          backgroundColor: theme.surface,
+          // Match the native stack toolbar on Android, including the status bar inset.
+          height: process.env.EXPO_OS === 'android' ? 56 + insets.top : undefined,
+        },
         headerTintColor: theme.text,
         headerShadowVisible: false,
         headerTitleAlign: 'center',
