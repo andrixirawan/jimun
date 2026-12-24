@@ -8,8 +8,23 @@ use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Middleware\EnsureTeamMembership;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 Route::inertia('/', 'welcome')->name('home');
+
+Route::get('storage/avatars/{first}/{second}/{hash}.webp', function (string $first, string $second, string $hash) {
+    $stream = Storage::disk('public')->readStream("avatars/{$first}/{$second}/{$hash}.webp");
+    abort_if($stream === null, 404);
+
+    return response()->stream(function () use ($stream): void {
+        try {
+            fpassthru($stream);
+        } finally {
+            fclose($stream);
+        }
+    }, 200, ['Content-Type' => 'image/webp', 'Cache-Control' => 'no-store']);
+})->where(['first' => '[a-f0-9]{2}', 'second' => '[a-f0-9]{2}', 'hash' => '[a-f0-9]{64}'])
+    ->withoutMiddleware('web');
 
 Route::prefix('ai-chat')->name('public-chat.')->group(function () {
     Route::get('/', [PublicChatController::class, 'index'])->name('index');

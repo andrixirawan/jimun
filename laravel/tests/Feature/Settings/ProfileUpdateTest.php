@@ -59,7 +59,7 @@ test('an existing account can save a phone and a resized WebP without changing i
 test('replacing an avatar deletes the previous file and keeps the new file', function () {
     $disk = Storage::fake('public');
     $user = User::factory()->create();
-    $previous = 'avatars/aa/bb/previous.webp';
+    $previous = 'avatars/aa/aa/'.str_repeat('a', 64).'.webp';
     $disk->put($previous, 'old picture');
     $user->identity()->create(['avatar_path' => $previous]);
 
@@ -70,7 +70,10 @@ test('replacing an avatar deletes the previous file and keeps the new file', fun
         ->assertSessionHasNoErrors();
 
     $disk->assertMissing($previous);
-    $disk->assertExists($user->identity()->sole()->avatar_path);
+    $current = $user->identity()->sole()->avatar_path;
+    $this->get('/storage/'.$current)->assertOk()->assertHeader('Content-Type', 'image/webp')
+        ->assertHeader('Cache-Control', 'no-store, private')->assertStreamedContent($disk->get($current));
+    $this->get('/storage/'.$previous)->assertNotFound();
     $this->assertDatabaseHas('jobs', ['queue' => 'avatar-cleanup']);
 
     $disk->put($previous, 'old picture left behind by a failed deletion');
