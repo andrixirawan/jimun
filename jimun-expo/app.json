@@ -36,7 +36,8 @@
         {
           "defaultChannel": "account-updates"
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,

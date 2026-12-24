@@ -25,7 +25,10 @@ const glyphs = {
   'sun-line': 0xF1BF,
   'moon-line': 0xEF75,
   'computer-line': 0xEBCA,
-  'calculator-line': 0xEB1F,
+  'arrow-right-line': 0xEA6C,
+  'trophy-line': 0xF22F,
+  'time-line': 0xF20F,
+  'play-fill': 0xF00A,
 };
 
 const RemixIcon = createIconSet(glyphs, 'RemixIcon', require('remixicon/fonts/remixicon.ttf'));

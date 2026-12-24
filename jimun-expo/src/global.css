@@ -4,6 +4,10 @@
 @theme static {
   --color-brand-start: #7744ed;
   --color-brand-end: #522bd7;
+  --color-game-night: #281654;
+  --color-game-violet: #43258a;
+  --color-game-glow: #e4ff9f;
+  --color-game-paper: #f3edff;
 }
 
 @layer theme {
@@ -58,6 +62,10 @@
 
 @utility type-caption {
   @apply text-xs leading-4 font-semibold;
+}
+
+@utility type-game-equation {
+  @apply text-[56px] leading-[68px] font-bold tracking-tight tabular-nums;
 }
 
 :root {
