@@ -8,7 +8,21 @@ import { clearGoogleSession, selectGoogleAccount } from '@/lib/google-account';
 const refreshKey = 'jimun.refresh-token';
 
 type Tokens = { access_token: string; refresh_token: string };
-export type User = { id: number; name: string; email: string; email_verified_at: string | null };
+export type User = {
+  id: number;
+  name: string;
+  email: string;
+  email_verified_at: string | null;
+  phone: string | null;
+  avatar: string | null;
+};
+
+type ProfileChanges = {
+  name?: string;
+  email?: string;
+  phone?: string | null;
+  avatarUri?: string;
+};
 
 export const useSessionStore = create<{ accessToken: string | null }>(() => ({
   accessToken: null,
@@ -83,8 +97,25 @@ export function loadUser(signal?: AbortSignal) {
   return requestUser((bearer) => api.get('/user', userRequestConfig(bearer, signal)), signal);
 }
 
-export async function updateName(name: string) {
-  const user = await requestUser((bearer) => api.patch('/user', { name }, userRequestConfig(bearer)));
+export async function updateProfile({ avatarUri, ...input }: ProfileChanges) {
+  const user = await requestUser((bearer) => {
+    const config = userRequestConfig(bearer);
+    if (!avatarUri) return api.patch('/user', input, config);
+
+    // PHP parses uploaded files on POST. Laravel routes the request as PATCH.
+    const body = new FormData() as FormData & {
+      append(name: string, file: { uri: string; name: string; type: string }): void;
+    };
+    body.append('_method', 'PATCH');
+    for (const [field, value] of Object.entries(input)) {
+      if (value !== undefined) body.append(field, value ?? '');
+    }
+    body.append('avatar', { uri: avatarUri, name: 'profile.jpg', type: 'image/jpeg' });
+    return api.post('/user', body, {
+      ...config,
+      headers: { ...config.headers, 'Content-Type': 'multipart/form-data' },
+    });
+  });
   if (!user) throw new Error('Sesi berakhir. Silakan masuk kembali.');
   return user;
 }

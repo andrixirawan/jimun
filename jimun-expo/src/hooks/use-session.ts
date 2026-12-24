@@ -1,7 +1,7 @@
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Platform } from 'react-native';
 
-import { loadUser, sendVerificationEmail, signIn, signOut, updateName } from '@/lib/auth';
+import { loadUser, sendVerificationEmail, signIn, signOut, updateProfile } from '@/lib/auth';
 
 const userKey = ['auth', 'user'];
 const logoutKey = ['auth', 'logout'];
@@ -53,12 +53,14 @@ export function useSendVerificationEmail() {
   });
 }
 
-export function useUpdateName() {
+export function useUpdateProfile() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationKey: profileKey,
-    mutationFn: updateName,
+    mutationFn: updateProfile,
+    networkMode: 'always',
+    gcTime: 0,
     onSuccess: async (user) => {
       await queryClient.cancelQueries({ queryKey: userKey });
       queryClient.setQueryData(userKey, user);

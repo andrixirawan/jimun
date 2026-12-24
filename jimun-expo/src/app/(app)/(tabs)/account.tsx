@@ -4,6 +4,7 @@ import { use, useState } from 'react';
 import { Linking as SystemLinking, Modal, Pressable, Text, View } from 'react-native';
 
 import { AccountButton, AccountError } from '@/components/account-page';
+import { ProfileAvatar } from '@/components/profile-avatar';
 import { ScreenContent } from '@/components/screen-content';
 import { SettingsRow } from '@/components/settings-row';
 import { AppIcon } from '@/components/ui/app-icon';
@@ -24,7 +25,6 @@ export default function AccountScreen() {
   const user = session.data;
   if (!user) return null;
 
-  const initials = user.name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join('').toUpperCase() || 'J';
   const busy = verification.isPending || signOut.isPending;
   const refresh = () => session.refetch({ cancelRefetch: false });
 
@@ -32,11 +32,10 @@ export default function AccountScreen() {
     <>
       <ScreenContent onRefresh={refresh}>
         <View className="items-center gap-1.5 py-3">
-          <View className="mb-3 size-[82px] items-center justify-center rounded-full bg-selection" accessible={false}>
-            <Text className="text-2xl font-bold text-accent">{initials}</Text>
-          </View>
+          <ProfileAvatar name={user.name} uri={user.avatar} />
           <Text accessibilityRole="header" selectable className="text-center type-heading text-ink">{user.name}</Text>
           <Text selectable className="text-center type-body text-muted">{user.email}</Text>
+          {user.phone && <Text selectable className="text-center type-body text-muted">{user.phone}</Text>}
           <View className="mt-2 flex-row items-center justify-center gap-1.5 rounded-full bg-selection px-3 py-1.5">
             {user.email_verified_at && <AppIcon name="checkbox-circle-fill" size={15} color={theme.accent} />}
             <Text className={`type-caption ${user.email_verified_at ? 'text-accent' : 'text-muted'}`}>
@@ -46,7 +45,7 @@ export default function AccountScreen() {
         </View>
 
         <View className="overflow-hidden rounded-2xl border border-line bg-surface">
-          <SettingsRow label="Edit nama" icon="user-3-line" disabled={busy} onPress={() => router.push('/edit-name')} />
+          <SettingsRow label="Edit profil" icon="user-3-line" disabled={busy} onPress={() => router.push('/edit-profile')} />
           {!user.email_verified_at && (
             <SettingsRow
               label={verification.isPending ? 'Mengirim…' : 'Kirim email verifikasi'}

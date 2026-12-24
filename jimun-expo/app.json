@@ -32,6 +32,14 @@
       ],
       "expo-secure-store",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Izinkan JIMUN memilih foto profil dari galeri.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-notifications",
         {
           "defaultChannel": "account-updates"

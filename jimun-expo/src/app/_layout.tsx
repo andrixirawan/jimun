@@ -60,7 +60,7 @@ function AuthStack() {
               <Stack.Screen name="multiplication" options={{ title: 'Latihan perkalian' }} />
               <Stack.Screen name="notifications" options={{ title: 'Notifikasi', headerShown: true }} />
               <Stack.Screen name="preferences" options={{ title: 'Pengaturan', headerShown: true }} />
-              <Stack.Screen name="edit-name" options={{ title: 'Edit nama', headerShown: true }} />
+              <Stack.Screen name="edit-profile" options={{ title: 'Edit profil', headerShown: true }} />
             </Stack.Protected>
           </Stack>
         </PushNotificationsContext.Provider>

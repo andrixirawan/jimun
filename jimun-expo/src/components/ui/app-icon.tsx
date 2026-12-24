@@ -19,6 +19,7 @@ const glyphs = {
   'arrow-right-s-line': 0xEA6E,
   'lock-line': 0xEECE,
   'mail-line': 0xEEF6,
+  'phone-line': 0xEFEC,
   'logout-box-r-line': 0xEEDA,
   'checkbox-circle-fill': 0xEB80,
   'check-line': 0xEB7B,

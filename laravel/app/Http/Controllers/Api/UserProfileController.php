@@ -3,20 +3,18 @@
 namespace App\Http\Controllers\Api;
 
 use App\Actions\Auth\MobileTokens;
-use App\Concerns\ProfileValidationRules;
+use App\Actions\Users\UpdateUserProfile;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Resources\UserResource;
 use App\Jobs\SendMobilePushNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Laravel\Fortify\Features;
 use Throwable;
 
 class UserProfileController extends Controller
 {
-    use ProfileValidationRules;
-
     public function sendVerification(Request $request): JsonResponse
     {
         abort_unless(Features::enabled(Features::emailVerification()), 404);
@@ -29,20 +27,12 @@ class UserProfileController extends Controller
         return UserResource::make($user)->response()->header('Cache-Control', 'no-store');
     }
 
-    public function update(Request $request, MobileTokens $mobileTokens): JsonResponse
+    public function update(ProfileUpdateRequest $request, MobileTokens $mobileTokens, UpdateUserProfile $updateProfile): JsonResponse
     {
-        $validated = $request->validate(['name' => $this->nameRules()]);
         $user = $request->user();
-        $user->fill(['name' => $validated['name']]);
-        $nameChanged = $user->isDirty('name');
-        $saved = DB::transaction(function () use ($user): bool {
-            $saved = $user->save();
-            $user->setRelation('identity', $user->identity()->firstOrCreate());
+        $updated = $updateProfile->handle($user, $request->validated(), $request->file('avatar'));
 
-            return $saved;
-        });
-
-        if ($saved && $nameChanged && filled(config('services.firebase.credentials'))) {
+        if ($updated->wasChanged('name') && filled(config('services.firebase.credentials'))) {
             try {
                 $sessionId = $mobileTokens->activeSession($user->id, $user->currentAccessToken())
                     ?->whereNotNull('fcm_token')->value('id');
@@ -60,6 +50,6 @@ class UserProfileController extends Controller
             }
         }
 
-        return UserResource::make($user)->response()->header('Cache-Control', 'no-store');
+        return UserResource::make($updated)->response()->header('Cache-Control', 'no-store');
     }
 }
