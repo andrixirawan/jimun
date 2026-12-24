@@ -9,6 +9,7 @@ use App\Http\Resources\UserResource;
 use App\Jobs\SendMobilePushNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Laravel\Fortify\Features;
 use Throwable;
 
@@ -34,7 +35,12 @@ class UserProfileController extends Controller
         $user = $request->user();
         $user->fill(['name' => $validated['name']]);
         $nameChanged = $user->isDirty('name');
-        $saved = $user->save();
+        $saved = DB::transaction(function () use ($user): bool {
+            $saved = $user->save();
+            $user->setRelation('identity', $user->identity()->firstOrCreate());
+
+            return $saved;
+        });
 
         if ($saved && $nameChanged && filled(config('services.firebase.credentials'))) {
             try {

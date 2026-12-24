@@ -15,7 +15,7 @@ use UnexpectedValueException;
 
 class GoogleIdTokens
 {
-    /** @return array{subject: string, email: string, name: string, hosted_domain: ?string} */
+    /** @return array{subject: string, email: string, name: string, hosted_domain: ?string, picture: ?string} */
     public function verify(#[SensitiveParameter] string $token, string $audience, string $nonce): array
     {
         try {
@@ -56,6 +56,7 @@ class GoogleIdTokens
             'email' => $email,
             'name' => is_string($claims->name ?? null) ? $claims->name : '',
             'hosted_domain' => is_string($claims->hd ?? null) ? $claims->hd : null,
+            'picture' => is_string($claims->picture ?? null) ? $claims->picture : null,
         ];
     }
 }

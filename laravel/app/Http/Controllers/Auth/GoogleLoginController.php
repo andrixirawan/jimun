@@ -106,6 +106,12 @@ class GoogleLoginController extends Controller
         }
 
         $request->session()->forget(['login.id', 'login.remember']);
+        $picture = $google->getAvatar();
+        $request->session()->put('google.login_avatar', [
+            'user_id' => $user->id,
+            'url' => $picture,
+            'expires_at' => time() + 300,
+        ]);
 
         if (Features::enabled(Features::twoFactorAuthentication()) && $user->hasEnabledTwoFactorAuthentication()) {
             $request->session()->regenerate(destroy: true);

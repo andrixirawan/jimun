@@ -4,9 +4,11 @@ import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileCo
 import DeleteUser from '@/components/delete-user';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useInitials } from '@/hooks/use-initials';
 import { edit } from '@/routes/profile';
 import type { Auth } from '@/types';
 import { send } from '@/routes/verification';
@@ -17,12 +19,15 @@ type PageProps = {
 
 export default function Profile({
     mustVerifyEmail,
+    phone,
     status,
 }: {
     mustVerifyEmail: boolean;
+    phone: string | null;
     status?: string;
 }) {
     const { auth } = usePage<PageProps>().props;
+    const getInitials = useInitials();
 
     return (
         <>
@@ -34,11 +39,12 @@ export default function Profile({
                 <Heading
                     variant="small"
                     title="Profile"
-                    description="Update your name and email address"
+                    description="Update your picture and contact details"
                 />
 
                 <Form
                     {...ProfileController.update.form()}
+                    resetOnSuccess={['avatar']}
                     options={{
                         preserveScroll: true,
                     }}
@@ -46,6 +52,33 @@ export default function Profile({
                 >
                     {({ processing, errors }) => (
                         <>
+                            <div className="grid gap-2">
+                                <Label htmlFor="avatar">Profile picture</Label>
+                                <Avatar className="size-16">
+                                    <AvatarImage
+                                        src={auth.user.avatar ?? undefined}
+                                        className="object-cover"
+                                    />
+                                    <AvatarFallback>
+                                        {getInitials(auth.user.name)}
+                                    </AvatarFallback>
+                                </Avatar>
+                                <Input
+                                    id="avatar"
+                                    name="avatar"
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    aria-describedby="avatar-hint"
+                                />
+                                <p
+                                    id="avatar-hint"
+                                    className="text-sm text-muted-foreground"
+                                >
+                                    JPG, PNG, or WebP. Maximum 5 MB.
+                                </p>
+                                <InputError message={errors.avatar} />
+                            </div>
+
                             <div className="grid gap-2">
                                 <Label htmlFor="name">Name</Label>
 
@@ -109,6 +142,19 @@ export default function Profile({
                                         )}
                                     </div>
                                 )}
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="phone">Phone number</Label>
+                                <Input
+                                    id="phone"
+                                    name="phone"
+                                    type="tel"
+                                    autoComplete="tel"
+                                    defaultValue={phone ?? ''}
+                                    maxLength={32}
+                                />
+                                <InputError message={errors.phone} />
+                            </div>
 
                             <div className="flex items-center gap-4">
                                 <Button

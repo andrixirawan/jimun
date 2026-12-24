@@ -36,6 +36,8 @@ test('React returns through Fortify and reads the Sanctum session', function () 
             'name' => $user->name,
             'email' => $user->email,
             'email_verified_at' => $user->email_verified_at->toIso8601String(),
+            'avatar' => null,
+            'phone' => null,
         ]]);
 });
 

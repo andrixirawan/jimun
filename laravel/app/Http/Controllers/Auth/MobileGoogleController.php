@@ -36,7 +36,7 @@ class MobileGoogleController extends Controller
 
         $user = $accounts->resolve($identity['subject'], $identity['email'], $identity['name'], $identity['hosted_domain']);
 
-        return $signIn->start($user, $request, $identity['subject']);
+        return $signIn->start($user, $request, $identity['subject'], $identity['picture'] ?? null);
     }
 
     private function clientId(): string

@@ -16,6 +16,9 @@ Schedule::call(function () {
 
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
 
+Schedule::command('queue:work database --queue=avatar-cleanup --stop-when-empty --max-time=45 --timeout=15 --tries=0')
+    ->everyMinute()->withoutOverlapping(2);
+
 Schedule::call(PublicChatController::prune(...))->daily()->description('Delete expired public AI chats');
 
 Schedule::call(function () {

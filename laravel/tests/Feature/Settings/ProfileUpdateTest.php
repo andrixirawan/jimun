@@ -1,6 +1,9 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Storage;
 
 test('profile page is displayed', function () {
     $user = User::factory()->create();
@@ -31,6 +34,67 @@ test('profile information can be updated', function () {
     expect($user->name)->toBe('Test User');
     expect($user->email)->toBe('test@example.com');
     expect($user->email_verified_at)->toBeNull();
+});
+
+test('an existing account can save a phone and a resized WebP without changing its account record', function () {
+    $disk = Storage::fake('public');
+    $user = User::factory()->create()->refresh();
+
+    $this->actingAs($user)
+        ->post(route('profile.update', ['_method' => 'PATCH']), [
+            'phone' => '+62 812-3456-7890',
+            'avatar' => UploadedFile::fake()->image('original.png', 1024, 768),
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('profile.edit'));
+
+    $identity = $user->identity()->sole();
+    expect($identity->phone)->toBe('+62 812-3456-7890');
+    expect($identity->avatar_path)->toMatch('~^avatars/[a-f0-9]{2}/[a-f0-9]{2}/[a-f0-9]{64}\.webp$~');
+    expect(getimagesizefromstring($disk->get($identity->avatar_path)))
+        ->toMatchArray([0 => 512, 1 => 384, 'mime' => 'image/webp']);
+    expect($user->fresh()->getAttributes())->toBe($user->getAttributes());
+});
+
+test('replacing an avatar deletes the previous file and keeps the new file', function () {
+    $disk = Storage::fake('public');
+    $user = User::factory()->create();
+    $previous = 'avatars/aa/bb/previous.webp';
+    $disk->put($previous, 'old picture');
+    $user->identity()->create(['avatar_path' => $previous]);
+
+    $this->actingAs($user)
+        ->post(route('profile.update', ['_method' => 'PATCH']), [
+            'avatar' => UploadedFile::fake()->image('replacement.jpg'),
+        ])
+        ->assertSessionHasNoErrors();
+
+    $disk->assertMissing($previous);
+    $disk->assertExists($user->identity()->sole()->avatar_path);
+    $this->assertDatabaseHas('jobs', ['queue' => 'avatar-cleanup']);
+
+    $disk->put($previous, 'old picture left behind by a failed deletion');
+    expect(Artisan::call('queue:work', [
+        'connection' => 'database',
+        '--queue' => 'avatar-cleanup',
+        '--once' => true,
+    ]))->toBe(0);
+    $disk->assertMissing($previous);
+});
+
+test('a rejected upload leaves the current avatar available', function () {
+    $disk = Storage::fake('public');
+    $user = User::factory()->create();
+    $previous = 'avatars/aa/bb/previous.webp';
+    $disk->put($previous, 'current picture');
+    $user->identity()->create(['avatar_path' => $previous]);
+
+    $this->actingAs($user)->patch(route('profile.update'), [
+        'avatar' => UploadedFile::fake()->create('invalid.txt', 1, 'text/plain'),
+    ])->assertSessionHasErrors('avatar');
+
+    $disk->assertExists($previous);
+    expect($user->identity()->sole()->avatar_path)->toBe($previous);
 });
 
 test('email is stored in lowercase so the user can still log in', function () {

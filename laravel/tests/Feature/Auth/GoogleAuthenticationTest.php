@@ -4,9 +4,12 @@ use App\Enums\UserRole;
 use App\Models\User;
 use App\Notifications\NewLogin;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as GoogleUser;
 
@@ -41,7 +44,11 @@ test('Google callback rejects a state from a different session', function () {
 });
 
 test('Google provisions a new verified Gmail account with a team and subscriber role', function () {
-    Socialite::fake('google', GoogleUser::fake(['email' => 'person@gmail.com', 'email_verified' => true]));
+    $disk = Storage::fake('public');
+    $avatar = 'https://lh3.googleusercontent.com/test-avatar';
+    Http::preventStrayRequests();
+    Http::fake([$avatar => Http::response(UploadedFile::fake()->image('google.jpg')->getContent())]);
+    Socialite::fake('google', GoogleUser::fake(['email' => 'person@gmail.com', 'email_verified' => true, 'avatar' => $avatar]));
 
     $this->withSession(['state' => 'oauth-state'])
         ->get(route('auth.google.callback', ['state' => 'oauth-state', 'code' => 'code']))
@@ -53,6 +60,23 @@ test('Google provisions a new verified Gmail account with a team and subscriber 
     expect($user->hasVerifiedEmail())->toBeTrue();
     expect($user->currentTeam)->not->toBeNull();
     expect($user->hasRole(UserRole::Subscriber->value))->toBeTrue();
+    $disk->assertExists($user->identity()->sole()->avatar_path);
+    Http::assertSentCount(1);
+});
+
+test('Google login preserves an avatar already saved on the account', function () {
+    $user = User::factory()->create(['google_id' => '123456789']);
+    $user->identity()->create(['avatar_path' => 'avatars/aa/bb/custom.webp']);
+    $avatar = 'https://lh3.googleusercontent.com/test-avatar';
+    Http::preventStrayRequests();
+    Socialite::fake('google', GoogleUser::fake(['email' => $user->email, 'email_verified' => true, 'avatar' => $avatar]));
+
+    $this->withSession(['state' => 'oauth-state'])
+        ->get(route('auth.google.callback', ['state' => 'oauth-state', 'code' => 'code']))
+        ->assertRedirect();
+
+    Http::assertNothingSent();
+    expect($user->identity()->sole()->avatar_path)->toBe('avatars/aa/bb/custom.webp');
 });
 
 test('a Google login queues its email for a separate worker on sync hosting', function () {
@@ -182,7 +206,11 @@ test('Google links a matching account after the signed-in user confirms their pa
 
 test('a linked Google account still requires its Fortify two-factor challenge', function () {
     $user = User::factory()->withTwoFactor()->create(['google_id' => '123456789']);
-    Socialite::fake('google', GoogleUser::fake(['email' => $user->email, 'email_verified' => true]));
+    $disk = Storage::fake('public');
+    $avatar = 'https://lh3.googleusercontent.com/test-avatar';
+    Http::preventStrayRequests();
+    Http::fake([$avatar => Http::response(UploadedFile::fake()->image('google.jpg')->getContent())]);
+    Socialite::fake('google', GoogleUser::fake(['email' => $user->email, 'email_verified' => true, 'avatar' => $avatar]));
 
     $this->withSession(['state' => 'oauth-state'])
         ->get(route('auth.google.callback', ['state' => 'oauth-state', 'code' => 'code']))
@@ -190,8 +218,10 @@ test('a linked Google account still requires its Fortify two-factor challenge', 
         ->assertSessionHas('login.id', $user->id);
 
     $this->assertGuest();
+    Http::assertNothingSent();
     $this->post(route('two-factor.login'), ['recovery_code' => 'recovery-code-1'])->assertRedirect();
     $this->assertAuthenticatedAs($user);
+    $disk->assertExists($user->identity()->sole()->avatar_path);
 });
 
 test('an automatically linked account still requires its Fortify two-factor challenge', function () {

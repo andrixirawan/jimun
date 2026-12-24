@@ -28,6 +28,11 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
-        return $this->profileRules($this->user()->id);
+        return [
+            'name' => ['sometimes', ...$this->nameRules()],
+            'email' => ['sometimes', ...$this->emailRules($this->user()->id)],
+            'phone' => ['nullable', 'string', 'max:32', 'regex:/^\+?[0-9() .-]*[0-9][0-9() .-]*$/D'],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:max_width=4096,max_height=4096'],
+        ];
     }
 }

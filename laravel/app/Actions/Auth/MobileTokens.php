@@ -68,7 +68,11 @@ class MobileTokens
     /** @return Tokens */
     public function issue(User $user): array
     {
-        return DB::transaction(fn (): array => $this->rotate($user, null, null, now()->addDays(config('clients.mobile_session_days'))), 3);
+        return DB::transaction(function () use ($user): array {
+            $user->setRelation('identity', $user->identity()->firstOrCreate());
+
+            return $this->rotate($user, null, null, now()->addDays(config('clients.mobile_session_days')));
+        }, 3);
     }
 
     /** @return Tokens|null */

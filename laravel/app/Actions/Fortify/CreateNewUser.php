@@ -43,6 +43,7 @@ class CreateNewUser implements CreatesNewUsers
             ]);
 
             $user->assignRole($subscriber);
+            $user->identity()->create();
             $this->createTeam->handle($user, $user->name."'s Team", isPersonal: true);
 
             return $user;

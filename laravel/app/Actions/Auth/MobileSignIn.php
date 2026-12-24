@@ -2,6 +2,7 @@
 
 namespace App\Actions\Auth;
 
+use App\Actions\Users\ProfileAvatar;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,14 +17,18 @@ use Laravel\Fortify\Features;
 
 class MobileSignIn
 {
-    public function __construct(private MobileTokens $tokens, private SendLoginNotification $notification) {}
+    public function __construct(
+        private MobileTokens $tokens,
+        private SendLoginNotification $notification,
+        private ProfileAvatar $avatars,
+    ) {}
 
-    public function start(User $user, Request $request, ?string $googleId = null): JsonResponse
+    public function start(User $user, Request $request, ?string $googleId = null, ?string $picture = null): JsonResponse
     {
         if (Features::enabled(Features::twoFactorAuthentication()) && $user->hasEnabledTwoFactorAuthentication()) {
             $credential = $googleId === null
                 ? ['password_fingerprint' => hash('sha256', $user->password)]
-                : ['google_id' => $googleId];
+                : ['google_id' => $googleId, 'picture' => $picture];
 
             $ticket = Str::random(64);
             Cache::put($this->ticketKey($ticket), ['user_id' => $user->id, ...$credential], now()->addMinutes(5));
@@ -33,6 +38,7 @@ class MobileSignIn
         }
 
         $issued = $this->tokens->issue($user);
+        $this->avatars->importGoogle($user, $picture);
         $this->notification->send($user, $request, 'Aplikasi JIMUN', $googleId === null ? 'Email' : 'Google');
 
         return $this->response($issued);
@@ -95,6 +101,10 @@ class MobileSignIn
         });
 
         abort_unless(is_array($login), 409, 'Verifikasi sedang diproses. Coba lagi.');
+        $picture = $attempt['picture'] ?? null;
+        if (is_string($googleId) && is_string($picture)) {
+            $this->avatars->importGoogle($login['user'], $picture);
+        }
         $method = is_string($passwordFingerprint) ? 'Email' : 'Google';
         $this->notification->send($login['user'], $request, 'Aplikasi JIMUN', $method.' dan verifikasi dua langkah');
 
