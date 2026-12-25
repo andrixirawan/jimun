@@ -37,6 +37,8 @@ export function NavigationDrawer({ navigation }: DrawerContentComponentProps) {
 
   return (
     <ScrollView
+      showsVerticalScrollIndicator={false}
+      showsHorizontalScrollIndicator={false}
       className="flex-1 bg-surface"
       contentInsetAdjustmentBehavior="never"
       contentContainerClassName="gap-5 px-4"

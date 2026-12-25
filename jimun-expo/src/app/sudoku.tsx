@@ -68,6 +68,8 @@ export default function SudokuScreen() {
         )}
       </View>
       <ScrollView
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
         contentInsetAdjustmentBehavior="never"
         contentContainerClassName="grow items-center px-4 pt-2"
         contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}

@@ -67,6 +67,8 @@ function Gallery() {
         </Text>
       ) : (
         <FlatList
+          showsVerticalScrollIndicator={false}
+          showsHorizontalScrollIndicator={false}
           data={photos.data ?? []}
           numColumns={3}
           keyExtractor={(item) => item.uri}

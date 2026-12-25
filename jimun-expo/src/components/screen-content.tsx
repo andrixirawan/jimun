@@ -28,6 +28,8 @@ export function ScreenContent({ children, standalone = false, onRefresh }: Props
 
   return (
     <ScrollView
+      showsVerticalScrollIndicator={false}
+      showsHorizontalScrollIndicator={false}
       className="flex-1 bg-canvas"
       contentInsetAdjustmentBehavior="never"
       keyboardShouldPersistTaps="handled"

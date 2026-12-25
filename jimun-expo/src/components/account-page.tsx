@@ -26,6 +26,8 @@ export function AccountPage({ title, onBack, children }: PropsWithChildren<{
         <IconButton label="Ubah tema" icon={theme.dark ? 'moon-line' : 'sun-line'} onPress={() => setThemeOpen(true)} />
       </View>
       <ScrollView
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
         contentInsetAdjustmentBehavior="never"
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="grow items-center justify-center px-6 pt-5"

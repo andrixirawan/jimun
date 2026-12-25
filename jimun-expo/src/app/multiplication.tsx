@@ -166,6 +166,8 @@ export default function MultiplicationScreen() {
         <IconButton label="Keluar dari latihan" icon="close-line" onPress={leave} />
       </View>
       <ScrollView
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
         contentInsetAdjustmentBehavior="never"
         keyboardShouldPersistTaps="always"
         contentContainerClassName="grow items-center justify-center px-5 pt-2"
