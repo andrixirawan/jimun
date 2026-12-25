@@ -40,6 +40,7 @@ const glyphs = {
   'map-pin-time-line': 0xEF18,
   'radar-line': 0xF04C,
   'shield-check-line': 0xF100,
+  'download-2-line': 0xEC54,
 };
 
 const RemixIcon = createIconSet(glyphs, 'RemixIcon', require('remixicon/fonts/remixicon.ttf'));
