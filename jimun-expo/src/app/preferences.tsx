@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useUniwind } from 'uniwind';
@@ -22,6 +23,7 @@ export default function PreferencesScreen() {
             icon="sun-line"
             onPress={() => setOpen(true)}
           />
+          <SettingsRow label="Lokasi absensi" icon="map-pin-2-line" divider onPress={() => router.push('/attendance-settings')} />
         </View>
       </ScreenContent>
       <ThemePicker open={open} onClose={() => setOpen(false)} />

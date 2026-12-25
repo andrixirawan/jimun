@@ -35,6 +35,11 @@ const glyphs = {
   'eraser-line': 0xEC9F,
   'pencil-line': 0xEFE0,
   'lightbulb-flash-line': 0xEEA8,
+  'gps-line': 0xEDDB,
+  'map-pin-2-line': 0xEF0A,
+  'map-pin-time-line': 0xEF18,
+  'radar-line': 0xF04C,
+  'shield-check-line': 0xF100,
 };
 
 const RemixIcon = createIconSet(glyphs, 'RemixIcon', require('remixicon/fonts/remixicon.ttf'));

@@ -45,7 +45,16 @@
           "defaultChannel": "account-updates"
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Izinkan JIMUN menggunakan lokasi saat Anda memeriksa posisi untuk simulasi absensi.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

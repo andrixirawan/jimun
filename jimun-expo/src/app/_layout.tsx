@@ -61,6 +61,8 @@ function AuthStack() {
               <Stack.Screen name="sudoku" options={{ title: 'Sudoku' }} />
               <Stack.Screen name="notifications" options={{ title: 'Notifikasi', headerShown: true }} />
               <Stack.Screen name="preferences" options={{ title: 'Pengaturan', headerShown: true }} />
+              <Stack.Screen name="attendance" options={{ title: 'Absensi GPS', headerShown: true }} />
+              <Stack.Screen name="attendance-settings" options={{ title: 'Lokasi absensi', headerShown: true }} />
               <Stack.Screen name="edit-profile" options={{ title: 'Edit profil', headerShown: true }} />
             </Stack.Protected>
           </Stack>
