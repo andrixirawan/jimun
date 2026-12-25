@@ -30,6 +30,11 @@ const glyphs = {
   'trophy-line': 0xF22F,
   'time-line': 0xF20F,
   'play-fill': 0xF00A,
+  'pause-fill': 0xEFD7,
+  'arrow-go-back-line': 0xEA58,
+  'eraser-line': 0xEC9F,
+  'pencil-line': 0xEFE0,
+  'lightbulb-flash-line': 0xEEA8,
 };
 
 const RemixIcon = createIconSet(glyphs, 'RemixIcon', require('remixicon/fonts/remixicon.ttf'));

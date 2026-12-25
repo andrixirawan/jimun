@@ -58,6 +58,7 @@ function AuthStack() {
             <Stack.Protected guard={signedIn}>
               <Stack.Screen name="(app)" />
               <Stack.Screen name="multiplication" options={{ title: 'Latihan perkalian' }} />
+              <Stack.Screen name="sudoku" options={{ title: 'Sudoku' }} />
               <Stack.Screen name="notifications" options={{ title: 'Notifikasi', headerShown: true }} />
               <Stack.Screen name="preferences" options={{ title: 'Pengaturan', headerShown: true }} />
               <Stack.Screen name="edit-profile" options={{ title: 'Edit profil', headerShown: true }} />

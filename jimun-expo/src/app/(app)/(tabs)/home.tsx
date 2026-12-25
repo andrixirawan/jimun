@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { BlankScreen } from '@/components/blank-screen';
 import { MultiplicationBest } from '@/components/multiplication-best';
+import { SudokuCover } from '@/components/sudoku/sudoku-cover';
 import { AppIcon } from '@/components/ui/app-icon';
 import { TapTarget } from '@/components/ui/tap-target';
 import { roundSize } from '@/lib/multiplication';
@@ -10,6 +11,14 @@ import { roundSize } from '@/lib/multiplication';
 export default function HomeScreen() {
   return (
     <BlankScreen>
+      <TapTarget
+        accessibilityLabel="Main Sudoku"
+        accessibilityHint="Teka-teki angka 9 kali 9"
+        onPress={() => router.push('/sudoku')}
+        className="rounded-3xl active:opacity-90"
+      >
+        <SudokuCover showAction />
+      </TapTarget>
       <TapTarget
         accessibilityLabel="Mulai latihan perkalian"
         accessibilityHint={`${roundSize} soal perkalian 1 sampai 10`}
