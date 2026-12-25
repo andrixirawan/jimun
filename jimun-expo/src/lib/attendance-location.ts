@@ -9,8 +9,8 @@ export async function readAttendancePosition() {
   const permission = await requestForegroundPermissionsAsync();
   if (!permission.granted) {
     throw new Error(permission.canAskAgain
-      ? 'Izinkan akses lokasi lalu coba lagi.'
-      : 'Aktifkan izin lokasi JIMUN di pengaturan perangkat, lalu coba lagi.');
+      ? 'Allow location access and try again.'
+      : 'Enable location access in Settings and try again.');
   }
 
   if (!await hasServicesEnabledAsync()) {

@@ -34,11 +34,19 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Izinkan JIMUN memilih foto profil dari galeri.",
-          "cameraPermission": false,
+          "photosPermission": "Allow access to your photos to choose a profile picture.",
           "microphonePermission": false
         }
       ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow access to your camera to take photos.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      "./config-plugins/with-camera-permission.js",
       [
         "expo-notifications",
         {
@@ -49,7 +57,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Izinkan JIMUN menggunakan lokasi saat Anda memeriksa posisi untuk simulasi absensi.",
+          "locationWhenInUsePermission": "Allow access to your location while using the app.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "motionUsagePermission": false

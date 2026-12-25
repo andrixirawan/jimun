@@ -9,7 +9,7 @@ import { api } from '@/lib/api';
 import { pushApiError, type PushNotifications, type PushStatus } from '@/lib/push-notifications';
 
 const accountChannel = 'account-updates';
-const checking: PushStatus = { state: 'checking', message: 'Memeriksa izin dan token perangkat…' };
+const checking: PushStatus = { state: 'checking', message: 'Checking notification access…' };
 const registered: PushStatus = { state: 'ready', message: 'Token Android terdaftar di Laravel.' };
 const receiptTimeout = 'Firebase menerima permintaan, tetapi aplikasi belum mendeteksi push dalam 12 detik. Biarkan aplikasi terbuka dan periksa koneksi perangkat.';
 
@@ -101,7 +101,7 @@ export function usePushNotifications(accessToken: string | null): PushNotificati
           permission = await Notifications.requestPermissionsAsync();
         }
       } catch {
-        throw new Error('Gagal memeriksa izin atau kanal notifikasi Android. Periksa pengaturan aplikasi JIMUN.');
+        throw new Error("Couldn't check notification settings. Try again.");
       }
 
       if (!permission.granted || channel?.importance === AndroidImportance.NONE) {
@@ -110,8 +110,8 @@ export function usePushNotifications(accessToken: string | null): PushNotificati
           state: 'error',
           settings: true,
           message: !permission.granted
-            ? 'Izin notifikasi JIMUN ditolak. Aktifkan notifikasi di pengaturan Android.'
-            : 'Kanal Pembaruan akun dimatikan. Aktifkan kanal ini di pengaturan notifikasi JIMUN.',
+            ? 'Notifications are off. Enable them in Settings.'
+            : 'Enable account update notifications in Settings.',
         };
       }
 

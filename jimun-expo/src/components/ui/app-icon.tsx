@@ -41,6 +41,12 @@ const glyphs = {
   'radar-line': 0xF04C,
   'shield-check-line': 0xF100,
   'download-2-line': 0xEC54,
+  'camera-3-line': 0xEB2D,
+  'camera-switch-line': 0xEB35,
+  'gallery-line': 0xEDA5,
+  'delete-bin-6-line': 0xEC26,
+  'zoom-in-line': 0xF2DB,
+  'zoom-out-line': 0xF2DD,
 };
 
 const RemixIcon = createIconSet(glyphs, 'RemixIcon', require('remixicon/fonts/remixicon.ttf'));

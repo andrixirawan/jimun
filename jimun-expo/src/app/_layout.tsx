@@ -64,6 +64,8 @@ function AuthStack() {
               <Stack.Screen name="preferences" options={{ title: 'Pengaturan', headerShown: true }} />
               <Stack.Screen name="attendance" options={{ title: 'Absensi GPS', headerShown: false }} />
               <Stack.Screen name="attendance-settings" options={{ title: 'Lokasi absensi', headerShown: true }} />
+              <Stack.Screen name="gallery" options={{ title: 'Galeri JIMUN', headerShown: true }} />
+              <Stack.Screen name="gallery-camera" options={{ title: 'Kamera', headerShown: true }} />
               <Stack.Screen name="edit-profile" options={{ title: 'Edit profil', headerShown: true }} />
             </Stack.Protected>
           </Stack>
