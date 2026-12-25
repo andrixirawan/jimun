@@ -12,6 +12,7 @@ import { AccountButton, AccountError } from '@/components/account-page';
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { ScreenContent } from '@/components/screen-content';
 import { FormField } from '@/components/ui/form-field';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useCurrentUser, useUpdateProfile } from '@/hooks/use-session';
 import { authError } from '@/lib/api';
 import type { User } from '@/lib/auth';
@@ -32,7 +33,15 @@ const fields = [
 ] as const;
 
 export default function EditProfileScreen() {
-  const { data: user } = useCurrentUser();
+  const { data: user, isPending } = useCurrentUser();
+  if (isPending) {
+    return (
+      <ScreenContent standalone>
+        <Skeleton label="Memuat profil" className="size-[82px] self-center rounded-full" />
+        {fields.map(({ name }) => <Skeleton key={name} className="h-13 w-full rounded-xl" />)}
+      </ScreenContent>
+    );
+  }
   if (!user) return null;
 
   return <EditProfileForm key={user.id} user={user} />;
@@ -104,7 +113,9 @@ function EditProfileForm({ user }: { user: User }) {
     <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} className="flex-1">
       <ScreenContent standalone>
         <View className="items-center">
-          <ProfileAvatar name={user.name} uri={avatarUri ?? user.avatar} />
+          <View className="mb-3">
+            <ProfileAvatar name={user.name} uri={avatarUri ?? user.avatar} />
+          </View>
           <AccountButton label="Pilih foto profil" variant="text" busy={pickingPhoto} disabled={update.isPending} onPress={() => void pickPhoto()} />
         </View>
         {formState.errors.root?.photo?.message && <AccountError message={formState.errors.root.photo.message} />}

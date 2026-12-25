@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { AccountButton, AccountError } from '@/components/account-page';
 import { AppIcon } from '@/components/ui/app-icon';
+import { Skeleton } from '@/components/ui/skeleton';
 import { TapTarget } from '@/components/ui/tap-target';
 import { useTheme } from '@/hooks/use-theme';
 import { formatRoundTime } from '@/lib/multiplication';
@@ -53,7 +54,12 @@ export function SudokuRanks({ level, currentId }: { level: SudokuLevel; currentI
         Semua akun di perangkat ini berbagi 10 waktu terbaik per tingkat.
         Setiap kesalahan menambah {sudokuPenalties.mistake} dtk dan setiap petunjuk menambah {sudokuPenalties.hint} dtk.
       </Text>
-      {ranks.isPending && <Text className="type-detail text-muted">Memuat peringkat…</Text>}
+      {ranks.isPending && (
+        <>
+          <Skeleton label="Memuat peringkat" className="h-12 w-full rounded-xl" />
+          <Skeleton className="h-12 w-full rounded-xl" />
+        </>
+      )}
       {ranks.isError && (
         <>
           <AccountError message="Peringkat belum bisa dimuat." />

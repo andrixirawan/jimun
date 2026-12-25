@@ -4,14 +4,15 @@ import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon, type AppIconName } from '@/components/ui/app-icon';
-import { BrandMark } from '@/components/brand-mark';
+import { ProfileAvatar } from '@/components/profile-avatar';
+import { Skeleton } from '@/components/ui/skeleton';
 import { IconButton, TapTarget } from '@/components/ui/tap-target';
 import { appTabs, notificationIcon, settingsIcon } from '@/constants/navigation';
 import { useCurrentUser } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 
 export function NavigationDrawer({ navigation }: DrawerContentComponentProps) {
-  const { data: user } = useCurrentUser();
+  const { data: user, isPending } = useCurrentUser();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const theme = useTheme();
@@ -42,11 +43,28 @@ export function NavigationDrawer({ navigation }: DrawerContentComponentProps) {
       contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: insets.bottom + 16 }}
     >
       <View className="flex-row items-center gap-3 px-1 pb-1">
-        <BrandMark size={46} />
-        <View className="flex-1">
-          <Text className="type-heading text-ink">JIMUN</Text>
-          {user && <Text numberOfLines={1} className="type-detail text-muted">{user.name}</Text>}
-        </View>
+        {user ? (
+          <>
+            <ProfileAvatar name={user.name} uri={user.avatar} size={46} />
+            <View className="min-w-0 flex-1">
+              <Text numberOfLines={1} className="type-heading text-ink">{user.name}</Text>
+              <Text numberOfLines={1} className="type-detail text-muted">{user.email}</Text>
+            </View>
+          </>
+        ) : isPending ? (
+          <View
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel="Memuat profil"
+            className="min-h-12 flex-1 flex-row items-center gap-3"
+          >
+            <Skeleton className="size-[46px] shrink-0 rounded-full" />
+            <View className="flex-1 gap-2">
+              <Skeleton className="h-5 w-3/4" />
+              <Skeleton className="h-3.5 w-full" />
+            </View>
+          </View>
+        ) : <View className="flex-1" />}
         <IconButton label="Tutup menu" icon="close-line" onPress={navigation.closeDrawer} />
       </View>
       <View className="gap-1">

@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 
 import { AccountButton, AccountError, AccountPage } from '@/components/account-page';
 import { CredentialsForm } from '@/components/credentials-form';
 import { TwoFactorForm } from '@/components/two-factor-form';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useCurrentUser, useSignIn, useSigningIn } from '@/hooks/use-session';
 import { authError, signInError } from '@/lib/api';
 
@@ -34,7 +34,10 @@ export default function SignInScreen() {
           <AccountButton label="Coba lagi" variant="primary" busy={session.isFetching} onPress={() => void session.refetch()} />
         </>
       ) : session.isPending ? (
-        <ActivityIndicator colorClassName="accent-accent" accessibilityLabel="Memeriksa sesi" />
+        <>
+          <Skeleton label="Memeriksa sesi" className="h-13 w-full rounded-xl" />
+          <Skeleton className="h-13 w-full rounded-xl" />
+        </>
       ) : (
         <>
           <CredentialsForm disabled={signIn.isPending} onChallenge={setTwoFactorToken} />

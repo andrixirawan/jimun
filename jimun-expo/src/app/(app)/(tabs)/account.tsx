@@ -8,6 +8,7 @@ import { ProfileAvatar } from '@/components/profile-avatar';
 import { ScreenContent } from '@/components/screen-content';
 import { SettingsRow } from '@/components/settings-row';
 import { AppIcon } from '@/components/ui/app-icon';
+import { Skeleton } from '@/components/ui/skeleton';
 import { settingsIcon } from '@/constants/navigation';
 import { useCurrentUser, useSendVerificationEmail, useSignOut } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
@@ -23,6 +24,18 @@ export default function AccountScreen() {
   const openNotificationSettings = useMutation({ mutationFn: SystemLinking.openSettings });
   const push = use(PushNotificationsContext);
   const user = session.data;
+  if (session.isPending) {
+    return (
+      <ScreenContent>
+        <View className="items-center gap-2 py-3">
+          <Skeleton label="Memuat akun" className="mb-3 size-[82px] rounded-full" />
+          <Skeleton className="h-5 w-36" />
+          <Skeleton className="h-4 w-48" />
+        </View>
+        <Skeleton className="h-26 w-full rounded-2xl" />
+      </ScreenContent>
+    );
+  }
   if (!user) return null;
 
   const busy = verification.isPending || signOut.isPending;
@@ -32,7 +45,9 @@ export default function AccountScreen() {
     <>
       <ScreenContent onRefresh={refresh}>
         <View className="items-center gap-1.5 py-3">
-          <ProfileAvatar name={user.name} uri={user.avatar} />
+          <View className="mb-3">
+            <ProfileAvatar name={user.name} uri={user.avatar} />
+          </View>
           <Text accessibilityRole="header" selectable className="text-center type-heading text-ink">{user.name}</Text>
           <Text selectable className="text-center type-body text-muted">{user.email}</Text>
           {user.phone && <Text selectable className="text-center type-body text-muted">{user.phone}</Text>}
@@ -63,7 +78,9 @@ export default function AccountScreen() {
         {push && (
           <View className="gap-2.5 rounded-2xl border border-line bg-surface p-4">
             <Text accessibilityRole="header" className="type-label text-ink">Notifikasi push</Text>
-            {push.registration.state === 'error' ? (
+            {push.registration.state === 'checking' ? (
+              <Skeleton label={push.registration.message} className="my-1 h-3 w-4/5" />
+            ) : push.registration.state === 'error' ? (
               <AccountError message={push.registration.message} />
             ) : (
               <Text accessibilityLiveRegion="polite" className="type-detail text-muted">{push.registration.message}</Text>
