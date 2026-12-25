@@ -40,3 +40,26 @@ export type AttendanceRecord = z.infer<typeof attendanceRecord>;
 export function formatDistance(meters: number) {
   return meters >= 1000 ? `${(meters / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} km` : `${Math.round(meters)} m`;
 }
+
+export function attendanceMapLayout(
+  site: AttendanceSite | undefined,
+  center: z.infer<typeof coordinates> | undefined,
+  width: number,
+  height: number,
+) {
+  const x = width / 2;
+  const y = height / 2;
+  const available = Math.max(1, Math.min(width, height));
+  if (!site) return { x, y, diameter: 0 };
+  if (!center) return { x, y, diameter: available * 0.55 };
+
+  const latitude = (site.latitude - center.latitude) * 111_195;
+  const longitudeDelta = (site.longitude - center.longitude + 540) % 360 - 180;
+  const longitude = longitudeDelta * 111_195 * Math.cos((site.latitude + center.latitude) * Math.PI / 360);
+  const scale = available * 0.34 / (Math.hypot(latitude, longitude) + site.radius);
+  return {
+    x: x + longitude * scale,
+    y: y - latitude * scale,
+    diameter: Math.max(4, site.radius * scale * 2),
+  };
+}

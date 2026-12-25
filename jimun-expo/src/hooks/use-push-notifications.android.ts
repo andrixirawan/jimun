@@ -13,15 +13,6 @@ const checking: PushStatus = { state: 'checking', message: 'Memeriksa izin dan t
 const registered: PushStatus = { state: 'ready', message: 'Token Android terdaftar di Laravel.' };
 const receiptTimeout = 'Firebase menerima permintaan, tetapi aplikasi belum mendeteksi push dalam 12 detik. Biarkan aplikasi terbuka dan periksa koneksi perangkat.';
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
-});
-
 async function withTimeout<T>(operation: Promise<T>, ms: number, message: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
