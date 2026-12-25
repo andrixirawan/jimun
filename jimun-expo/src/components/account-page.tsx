@@ -1,12 +1,13 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState, type PropsWithChildren } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandMark } from '@/components/brand-mark';
 import { ThemePicker } from '@/components/theme-picker';
 import { AppIcon, type AppIconName } from '@/components/ui/app-icon';
+import { Skeleton } from '@/components/ui/skeleton';
 import { IconButton, TapTarget } from '@/components/ui/tap-target';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -68,7 +69,7 @@ export function AccountButton({ label, onPress, disabled, busy, variant = 'secon
       className={`min-h-12 flex-row items-center justify-center gap-2.5 overflow-hidden rounded-[14px] px-4 py-3 active:opacity-80 disabled:opacity-55 ${danger ? 'bg-danger-bg' : primary || text ? '' : 'border border-line bg-surface'}`}
     >
       {primary && <LinearGradient colors={theme.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
-      {busy ? <ActivityIndicator size="small" color={foreground} /> : variant === 'google' ? (
+      {busy ? <Skeleton className="size-[19px] rounded-full" /> : variant === 'google' ? (
         <Image accessible={false} source={require('../../assets/images/google-g.png')} style={{ width: 19, height: 19 }} contentFit="contain" />
       ) : icon && <AppIcon name={icon} size={19} color={foreground} />}
       <Text className={`shrink text-center type-label ${primary ? 'text-white' : text ? 'text-accent' : danger ? 'text-danger' : 'text-ink'}`}>{label}</Text>

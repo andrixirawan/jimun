@@ -67,6 +67,7 @@ export default function AccountScreen() {
               detail={verification.isSuccess ? 'Periksa kotak masuk email.' : undefined}
               icon="mail-line"
               disabled={busy}
+              busy={verification.isPending}
               divider
               onPress={() => verification.mutate()}
             />
@@ -92,7 +93,10 @@ export default function AccountScreen() {
             {push.test && (push.test.state === 'error' ? (
               <AccountError message={push.test.message} />
             ) : (
-              <Text accessibilityLiveRegion="polite" className="type-detail text-muted">{push.test.message}</Text>
+              <View className="gap-1.5">
+                <Text accessibilityLiveRegion="polite" className="type-detail text-muted">{push.test.message}</Text>
+                {push.test.state === 'checking' && <Skeleton className="h-3 w-3/4" />}
+              </View>
             ))}
             <AccountButton
               label="Kirim tes notifikasi"

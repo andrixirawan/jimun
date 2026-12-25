@@ -4,6 +4,7 @@ import { Text, useWindowDimensions, View } from 'react-native';
 import { useUniwind } from 'uniwind';
 
 import { AppIcon } from '@/components/ui/app-icon';
+import { Skeleton } from '@/components/ui/skeleton';
 import { TapTarget } from '@/components/ui/tap-target';
 import { useTheme } from '@/hooks/use-theme';
 import { appearances, setAppearance } from '@/lib/appearance';
@@ -15,6 +16,7 @@ export function ThemePicker({ open, onClose }: { open: boolean; onClose: () => v
   const { width } = useWindowDimensions();
   const appearance = useUniwind();
   const [saveFailed, setSaveFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
   const selected = appearance.hasAdaptiveThemes ? 'system' : appearance.theme;
 
   return (
@@ -35,21 +37,25 @@ export function ThemePicker({ open, onClose }: { open: boolean; onClose: () => v
                 <TapTarget
                   key={value}
                   accessibilityRole="radio"
-                  accessibilityState={{ checked: active }}
+                  accessibilityState={{ checked: active, busy: active && saving, disabled: saving }}
+                  disabled={saving}
                   className={`min-h-14 flex-row items-center gap-3.5 px-4 py-3 active:bg-selection ${active ? 'bg-selection' : ''}`}
                   onPress={async () => {
                     setSaveFailed(false);
+                    setSaving(true);
                     try {
                       await setAppearance(value);
                       onClose();
                     } catch {
                       setSaveFailed(true);
+                    } finally {
+                      setSaving(false);
                     }
                   }}
                 >
                   <AppIcon name={icons[value]} size={22} color={active ? theme.accent : theme.textSecondary} />
                   <Text className={`flex-1 type-label ${active ? 'text-accent' : 'text-ink'}`}>{label}</Text>
-                  {active && <AppIcon name="check-line" size={20} color={theme.accent} />}
+                  {active && (saving ? <Skeleton className="size-5 rounded-full" /> : <AppIcon name="check-line" size={20} color={theme.accent} />)}
                 </TapTarget>
               );
             })}

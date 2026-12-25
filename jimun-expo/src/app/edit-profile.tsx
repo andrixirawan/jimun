@@ -115,6 +115,7 @@ function EditProfileForm({ user }: { user: User }) {
         <View className="items-center">
           <View className="mb-3">
             <ProfileAvatar name={user.name} uri={avatarUri ?? user.avatar} />
+            {pickingPhoto && <Skeleton label="Menyiapkan foto profil" className="absolute inset-0 rounded-full" />}
           </View>
           <AccountButton label="Pilih foto profil" variant="text" busy={pickingPhoto} disabled={update.isPending} onPress={() => void pickPhoto()} />
         </View>
