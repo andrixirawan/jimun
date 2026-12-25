@@ -32,6 +32,13 @@
       ],
       "expo-secure-store",
       [
+        "expo-file-system",
+        {
+          "enableFileSharing": true,
+          "supportsOpeningDocumentsInPlace": true
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "Allow access to your photos to choose a profile picture.",

@@ -73,8 +73,6 @@ export function NavigationDrawer({ navigation }: DrawerContentComponentProps) {
         {appTabs.map(({ href, title, icon }) => item(href, title, icon))}
       </View>
       <View className="gap-1 border-t border-line pt-3">
-        {item('/attendance', 'Absensi GPS', 'map-pin-time-line')}
-        {item('/gallery', 'Galeri JIMUN', 'gallery-line')}
         {item('/notifications', 'Notifikasi', notificationIcon)}
         {item('/preferences', 'Pengaturan', settingsIcon)}
       </View>

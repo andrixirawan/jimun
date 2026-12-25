@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
@@ -8,13 +8,18 @@ import { AccountButton, AccountError } from '@/components/account-page';
 import { Skeleton } from '@/components/ui/skeleton';
 import { IconButton } from '@/components/ui/tap-target';
 import { useTheme } from '@/hooks/use-theme';
+import { jimunPhotosKey } from '@/lib/jimun-downloads';
 import { saveProfilePhoto } from '@/lib/profile-photo-download';
 
 export function ProfilePhotoViewer({ name, uri, onClose }: { name: string; uri: string; onClose: () => void }) {
   const theme = useTheme();
   const [imageState, setImageState] = useState<'loading' | 'ready' | 'error'>('loading');
-  const save = useMutation({ mutationFn: saveProfilePhoto, networkMode: 'always' });
-  const android = process.env.EXPO_OS === 'android';
+  const queryClient = useQueryClient();
+  const save = useMutation({
+    mutationFn: saveProfilePhoto,
+    networkMode: 'always',
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: jimunPhotosKey }),
+  });
 
   return (
     <Modal visible animationType="fade" presentationStyle="fullScreen" onRequestClose={onClose}>
@@ -44,9 +49,7 @@ export function ProfilePhotoViewer({ name, uri, onClose }: { name: string; uri: 
           <View className="gap-2 px-4 py-3">
             {save.isError ? <AccountError message={save.error.message} /> : (
               <Text accessibilityLiveRegion="polite" className="type-detail text-muted">
-                {save.data ? 'Foto tersimpan di Downloads/JIMUN.'
-                  : android ? 'Saat diminta, buat atau pilih folder JIMUN di Download.'
-                  : 'Saat diminta, pilih Di iPhone Saya → Downloads di aplikasi Files.'}
+                {save.data ? 'Foto tersimpan di folder JIMUN.' : 'Foto akan disimpan di folder JIMUN.'}
               </Text>
             )}
             <AccountButton

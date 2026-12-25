@@ -10,10 +10,8 @@ import { AppState, Linking, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccountButton, AccountError } from '@/components/account-page';
-import { AppIcon } from '@/components/ui/app-icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TapTarget } from '@/components/ui/tap-target';
-import { useTheme } from '@/hooks/use-theme';
 import { jimunPhotosKey, saveJimunFile } from '@/lib/jimun-downloads';
 
 export default function GalleryCameraScreen() {
@@ -25,7 +23,6 @@ export default function GalleryCameraScreen() {
 
 function GalleryCamera() {
   const insets = useSafeAreaInsets();
-  const theme = useTheme();
   const focused = useIsFocused();
   const navigation = useNavigation();
   const queryClient = useQueryClient();
@@ -129,8 +126,10 @@ function GalleryCamera() {
             }} />
           </View>
         ) : (
-          <View className="flex-row items-center justify-between">
-            <View className="size-12" />
+          <View className="items-center gap-3">
+            <Text className="type-label text-ink" accessibilityLiveRegion="polite">
+              {facing === 'back' ? 'Kamera belakang aktif' : 'Kamera depan aktif'}
+            </Text>
             <TapTarget
               accessibilityLabel="Ambil foto"
               accessibilityState={{ disabled: ready !== facing || capture.isPending || mountError, busy: capture.isPending }}
@@ -140,14 +139,12 @@ function GalleryCamera() {
             >
               {capture.isPending ? <Skeleton className="size-13 rounded-full" /> : <View className="size-13 rounded-full bg-accent" />}
             </TapTarget>
-            <TapTarget
-              accessibilityLabel={facing === 'back' ? 'Gunakan kamera depan' : 'Gunakan kamera belakang'}
+            <AccountButton
+              label={facing === 'back' ? 'Ganti ke kamera depan' : 'Ganti ke kamera belakang'}
               disabled={capture.isPending}
               onPress={switchCamera}
-              className="size-12 items-center justify-center rounded-full bg-selection active:opacity-75 disabled:opacity-50"
-            >
-              <AppIcon name="camera-switch-line" size={23} color={theme.accent} />
-            </TapTarget>
+              icon="camera-switch-line"
+            />
           </View>
         )}
       </View>

@@ -2,10 +2,8 @@ import { BottomSheet, RNHostView } from '@expo/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useIsFocused } from 'expo-router/react-navigation';
-import { StatusBar } from 'expo-status-bar';
 import { useState, type PropsWithChildren } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccountButton, AccountError } from '@/components/account-page';
 import { AttendanceMap } from '@/components/attendance-map';
@@ -20,37 +18,25 @@ import { showAttendanceNotification } from '@/lib/attendance-notification';
 import { attendanceSiteQuery, loadAttendanceRecord, saveAttendanceRecord } from '@/lib/attendance-store';
 import { useSessionStore } from '@/lib/auth';
 
-function leave() {
-  if (router.canGoBack()) router.back();
-  else router.replace('/home');
-}
-
-function AttendanceLayout({ children, site, position, onHistory }: PropsWithChildren<{
+function AttendanceLayout({ children, site, position, onHistory, focusRequest, checking }: PropsWithChildren<{
   site?: AttendanceSite;
   position?: Awaited<ReturnType<typeof readAttendancePosition>>;
   onHistory?: () => void;
+  focusRequest?: number;
+  checking?: boolean;
 }>) {
-  const insets = useSafeAreaInsets();
-  const focused = useIsFocused();
-
   return (
     <View className="flex-1 bg-[#0b1c21]">
-      {focused && <StatusBar style="light" />}
       <View className="relative flex-1 overflow-hidden">
-        <AttendanceMap site={site} position={position} />
-        <View className="flex-row items-center justify-between px-4" style={{ marginTop: insets.top + 8 }}>
-          <TapTarget accessibilityLabel="Kembali" onPress={leave} className="size-12 items-center justify-center rounded-full border border-[#436065] bg-[#13272c] active:opacity-75">
-            <AppIcon name="arrow-left-line" size={23} color="#f3f9f7" />
+        <AttendanceMap key={focusRequest} site={site} position={position} focusOnUser={Boolean(focusRequest)} checking={checking} />
+        {onHistory && (
+          <TapTarget onPress={onHistory} className="absolute right-4 top-4 min-h-12 flex-row items-center gap-2 rounded-full border border-[#436065] bg-[#13272c] px-4 active:opacity-75">
+            <AppIcon name="time-line" size={18} color="#a8f3d9" />
+            <Text className="type-label text-white">Riwayat</Text>
           </TapTarget>
-          {onHistory && (
-            <TapTarget onPress={onHistory} className="min-h-12 flex-row items-center gap-2 rounded-full border border-[#436065] bg-[#13272c] px-4 active:opacity-75">
-              <AppIcon name="time-line" size={18} color="#a8f3d9" />
-              <Text className="type-label text-white">Riwayat</Text>
-            </TapTarget>
-          )}
-        </View>
+        )}
       </View>
-      <View className="rounded-t-[32px] border-t border-line bg-surface px-5 pt-5" style={{ paddingBottom: insets.bottom + 16 }}>
+      <View className="rounded-t-[32px] border-t border-line bg-surface px-5 pb-4 pt-5">
         <View className="w-full max-w-[500px] gap-3 self-center">{children}</View>
       </View>
     </View>
@@ -58,6 +44,10 @@ function AttendanceLayout({ children, site, position, onHistory }: PropsWithChil
 }
 
 export default function AttendanceScreen() {
+  return useIsFocused() ? <AttendanceContent /> : null;
+}
+
+function AttendanceContent() {
   const user = useCurrentUser().data;
   const site = useQuery(attendanceSiteQuery());
 
@@ -67,7 +57,6 @@ export default function AttendanceScreen() {
 
   return (
     <AttendanceLayout>
-      <Text accessibilityRole="header" className="type-title text-ink">Kehadiran</Text>
       {site.isPending ? (
         <Skeleton label="Memuat lokasi absensi" className="h-12 w-full rounded-xl" />
       ) : site.isError ? (
@@ -84,6 +73,7 @@ export default function AttendanceScreen() {
 
 function AttendanceCheck({ site, userId }: { site: AttendanceSite; userId: number }) {
   const queryClient = useQueryClient();
+  const theme = useTheme();
   const [historyOpen, setHistoryOpen] = useState(false);
   const recordKey = ['attendance', 'latest', userId] as const;
   const positionQuery = {
@@ -130,10 +120,10 @@ function AttendanceCheck({ site, userId }: { site: AttendanceSite; userId: numbe
 
   return (
     <>
-      <AttendanceLayout site={site} position={position.data} onHistory={() => setHistoryOpen(true)}>
-        <View>
-          <Text accessibilityRole="header" className="type-title text-ink">Kehadiran</Text>
-          <Text numberOfLines={1} className="type-detail text-muted">{site.name}</Text>
+      <AttendanceLayout site={site} position={position.data} onHistory={() => setHistoryOpen(true)} focusRequest={check.submittedAt} checking={check.isPending}>
+        <View className="flex-row items-center gap-2">
+          <AppIcon name="map-pin-2-line" size={22} color={theme.accent} />
+          <Text accessibilityRole="header" numberOfLines={1} className="flex-1 type-heading text-ink">{site.name}</Text>
         </View>
         {error && !check.isPending && !recorded ? (
           <AccountError message={error.message} />
@@ -145,7 +135,7 @@ function AttendanceCheck({ site, userId }: { site: AttendanceSite; userId: numbe
           icon={recorded ? 'check-line' : 'map-pin-2-line'}
           variant="primary"
           busy={check.isPending}
-          onPress={recorded ? leave : () => check.mutate()}
+          onPress={recorded ? () => router.navigate('/home') : () => check.mutate()}
         />
       </AttendanceLayout>
       <AttendanceHistory userId={userId} open={historyOpen} onClose={() => setHistoryOpen(false)} />

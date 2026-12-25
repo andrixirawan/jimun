@@ -41,8 +41,9 @@ export default function AppTabs() {
           height: 66 + insets.bottom,
           paddingHorizontal: 16,
         },
-        tabBarIconStyle: { flex: 1 },
-        tabBarShowLabel: false,
+        tabBarActiveTintColor: theme.accent,
+        tabBarInactiveTintColor: theme.textSecondary,
+        tabBarLabelPosition: 'below-icon',
         tabBarHideOnKeyboard: true,
         tabBarButton: (props) => <TabButton {...props} />,
       }}
@@ -53,7 +54,6 @@ export default function AppTabs() {
           name={route}
           options={{
             title,
-            headerTitle: route === 'home' ? '' : title,
             tabBarAccessibilityLabel: title,
             headerRight: route === 'home'
               ? () => <IconButton label="Notifikasi" icon={notificationIcon} onPress={() => router.push('/notifications')} />
@@ -61,7 +61,7 @@ export default function AppTabs() {
                 ? () => <IconButton label="Pengaturan" icon={settingsIcon} onPress={() => router.push('/preferences')} />
                 : undefined,
             tabBarIcon: ({ focused }) => (
-              <View className={`h-10 w-16 items-center justify-center rounded-full ${focused ? 'bg-selection' : ''}`}>
+              <View className={`h-9 w-14 items-center justify-center rounded-full ${focused ? 'bg-selection' : ''}`}>
                 <AppIcon name={focused ? selectedIcon : icon} size={24} color={focused ? theme.accent : theme.textSecondary} />
               </View>
             ),

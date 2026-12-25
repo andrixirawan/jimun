@@ -5,6 +5,7 @@ import { Keyboard, KeyboardAvoidingView, ScrollView, Text, TextInput, View } fro
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccountButton } from '@/components/account-page';
+import { GameCover } from '@/components/game-cover';
 import { MultiplicationBest } from '@/components/multiplication-best';
 import { AppIcon } from '@/components/ui/app-icon';
 import { IconButton, TapTarget } from '@/components/ui/tap-target';
@@ -137,6 +138,7 @@ function MultiplicationRound({ onFinish }: { onFinish: (record: MultiplicationRe
 export default function MultiplicationScreen() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
+  const [started, setStarted] = useState(false);
   const [result, setResult] = useState<MultiplicationRecord>();
   const record = useMutation({
     mutationFn: saveBestRecord,
@@ -210,8 +212,19 @@ export default function MultiplicationScreen() {
             />
             <AccountButton label="Ke Beranda" variant="text" onPress={leave} />
           </View>
-        ) : (
+        ) : started ? (
           <MultiplicationRound onFinish={finishRound} />
+        ) : (
+          <View className="w-full max-w-[420px] gap-3">
+            <GameCover
+              title="Perkalian"
+              subtitle={`${roundSize} soal acak · Angka 1–10`}
+              tint="#071c58"
+              image={require('../../assets/images/multiplication-cover.webp')}
+            />
+            <AccountButton label="Mulai latihan" icon="play-fill" variant="primary" onPress={() => setStarted(true)} />
+            <MultiplicationBest />
+          </View>
         )}
       </ScrollView>
     </KeyboardAvoidingView>
