@@ -63,16 +63,33 @@ function EditProfileForm({ user }: { user: User }) {
     clearErrors('root');
     setPickingPhoto(true);
     try {
-      const result = await launchImageLibraryAsync({ mediaTypes: ['images'] });
+      const result = await launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        shape: 'oval',
+        quality: 1,
+      });
       if (result.canceled) return;
 
-      const image = result.assets[0];
-      const editor = ImageManipulator.manipulate(image.uri);
-      if (Math.max(image.width, image.height) > 1024) {
-        editor.resize(image.width >= image.height ? { width: 1024 } : { height: 1024 });
+      const source = await ImageManipulator.manipulate(result.assets[0].uri).renderAsync();
+      const { width, height } = source;
+      const side = Math.min(width, height);
+      let image = source;
+      if (width !== height || side > 1024) {
+        const editor = ImageManipulator.manipulate(source);
+        if (width !== height) {
+          editor.crop({
+            originX: Math.floor((width - side) / 2),
+            originY: Math.floor((height - side) / 2),
+            width: side,
+            height: side,
+          });
+        }
+        if (side > 1024) editor.resize({ width: 1024 });
+        image = await editor.renderAsync();
       }
-      const rendered = await editor.renderAsync();
-      const photo = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.85 });
+      const photo = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.85 });
       setAvatarUri(photo.uri);
     } catch {
       setError('root.photo', { message: 'Foto belum bisa dibuka. Coba pilih foto lain.' });
@@ -117,7 +134,7 @@ function EditProfileForm({ user }: { user: User }) {
             <ProfileAvatar name={user.name} uri={avatarUri ?? user.avatar} />
             {pickingPhoto && <Skeleton label="Menyiapkan foto profil" className="absolute inset-0 rounded-full" />}
           </View>
-          <AccountButton label="Pilih foto profil" variant="text" busy={pickingPhoto} disabled={update.isPending} onPress={() => void pickPhoto()} />
+          <AccountButton label="Pilih dan atur foto profil" variant="text" busy={pickingPhoto} disabled={update.isPending} onPress={() => void pickPhoto()} />
         </View>
         {formState.errors.root?.photo?.message && <AccountError message={formState.errors.root.photo.message} />}
         {fields.map(({ name, ...props }) => (
